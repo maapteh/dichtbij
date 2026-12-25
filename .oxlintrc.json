@@ -1,0 +1,39 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "node", "promise"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn",
+    "perf": "warn"
+  },
+  "rules": {
+    "curly": ["warn", "multi-line"],
+    "eqeqeq": "error",
+    "guard-for-in": "warn",
+    "max-depth": ["warn", 4],
+    "no-else-return": "warn",
+    "no-lonely-if": "warn",
+    "no-nested-ternary": "warn",
+    "no-shadow": "warn",
+    "no-unneeded-ternary": "warn",
+    "no-var": "error",
+    "prefer-const": "error",
+    "prefer-object-spread": "warn",
+    "prefer-template": "warn",
+    "import/no-cycle": "warn",
+    "import/no-duplicates": "warn",
+    "import/no-self-import": "error",
+    "import/no-unassigned-import": ["warn", { "allow": ["dotenv/config"] }],
+    "oxc/no-async-endpoint-handlers": "off",
+    "oxc/no-map-spread": "off",
+    "typescript/consistent-type-imports": "warn",
+    "typescript/no-explicit-any": "warn",
+    "typescript/no-non-null-assertion": "warn",
+    "unicorn/no-useless-switch-case": "warn",
+    "unicorn/prefer-array-flat-map": "warn",
+    "unicorn/prefer-node-protocol": "warn",
+    "unicorn/prefer-optional-catch-binding": "warn",
+    "unicorn/prefer-string-replace-all": "warn"
+  },
+  "ignorePatterns": ["dist", "node_modules", "data"]
+}

@@ -1,0 +1,608 @@
+import assert from 'node:assert/strict';
+import type { AddressInfo } from 'node:net';
+import test from 'node:test';
+import { MockAIProvider } from '../src/ai/providers/mock.js';
+import { loadConfig } from '../src/config.js';
+import { MamaDatabase } from '../src/db/database.js';
+import { seedDemoData } from '../src/db/seed.js';
+import { renderEinkPng } from '../src/display/einkPng.js';
+import { renderEinkSvg } from '../src/display/einkSvg.js';
+import { buildDashboardViewModel } from '../src/display/viewModel.js';
+import { createServerApp } from '../src/server/app.js';
+
+test('Dashboard viewModel, e-ink SVG, and e-ink PNG render cleanly', () => {
+  const config = loadConfig({
+    DISPLAY_LANGUAGE: 'nl',
+    RECIPIENT_NAME: 'Mama',
+    TIMEZONE: 'Europe/Amsterdam',
+  });
+  const db = new MamaDatabase(':memory:');
+  try {
+    seedDemoData(db, { language: 'nl', timezone: config.timezone });
+    const vm = buildDashboardViewModel(db, config);
+
+    assert.equal(vm.recipientName, 'Mama');
+    assert.ok(vm.featuredDinner !== null);
+    assert.equal(vm.featuredDinner.mealType, 'dinner');
+    assert.equal(vm.todayMeals.length, 1);
+    assert.ok(vm.todayVisits.length >= 1);
+    assert.ok(vm.messages.length >= 1);
+
+    const svg = renderEinkSvg(vm, { width: 800, height: 480, theme: 'light' });
+    assert.ok(svg.startsWith('<svg'));
+    assert.ok(svg.includes(vm.shortDate));
+    assert.ok(!svg.includes(vm.greeting));
+    assert.ok(svg.includes('fill="#FFFFFF"'));
+
+    const darkSvg = renderEinkSvg(vm, { width: 800, height: 480, theme: 'dark' });
+    assert.ok(darkSvg.includes('width="800" height="480" fill="#000000"'));
+    // Dinner card stays dark in dark mode so it does not glare at night
+    assert.ok(!darkSvg.includes('width="382" height="226" rx="14" fill="#FFFFFF"'));
+
+    const png = renderEinkPng(vm, { width: 800, height: 480 });
+    // PNG magic header bytes: 89 50 4E 47
+    assert.equal(png[0], 0x89);
+    assert.equal(png[1], 0x50);
+    assert.equal(png[2], 0x4e);
+    assert.equal(png[3], 0x47);
+    assert.ok(png.length > 5000);
+  } finally {
+    db.close();
+  }
+});
+
+test('Food section shows all scheduled meals chronologically and only rolls over when another meal exists on the same day', () => {
+  const config = loadConfig({ DISPLAY_LANGUAGE: 'nl', RECIPIENT_NAME: 'Mama', TIMEZONE: 'UTC' });
+  const db = new MamaDatabase(':memory:');
+  try {
+    db.saveMealsBatch([
+      {
+        date: '2026-12-23',
+        mealType: 'lunch',
+        time: '12:30',
+        title: 'Tomatensoep met broodje',
+      },
+      {
+        date: '2026-12-23',
+        mealType: 'dinner',
+        time: '17:30',
+        title: 'Aardappelpuree met kip',
+        description: 'Vanillevla als toetje',
+      },
+      {
+        date: '2026-12-24',
+        mealType: 'dinner',
+        time: '17:30',
+        title: 'Spinazie en gebakken vis',
+        description: 'Yoghurt als toetje',
+      },
+    ]);
+
+    // 10:00 -> shows today's lunch first
+    const morning = buildDashboardViewModel(db, config, {
+      now: new Date('2026-12-23T10:00:00Z'),
+    });
+    assert.equal(morning.featuredDinner?.date, '2026-12-23');
+    assert.equal(morning.featuredDinner?.mealType, 'lunch');
+    assert.equal(morning.featuredDinner?.title, 'Tomatensoep met broodje');
+    assert.equal(morning.featuredDinner?.badgeLabel, 'Lunch');
+
+    // 12:45 (15 min after lunch start) -> still shows lunch as "Nu"
+    const duringLunch = buildDashboardViewModel(db, config, {
+      now: new Date('2026-12-23T12:45:00Z'),
+    });
+    assert.equal(duringLunch.featuredDinner?.mealType, 'lunch');
+    assert.equal(duringLunch.featuredDinner?.isNow, true);
+    assert.equal(duringLunch.featuredDinner?.badgeLabel, 'Nu');
+
+    // 12:50 (20 min after lunch start) -> rolls over to today's dinner (same day!)
+    const afternoon = buildDashboardViewModel(db, config, {
+      now: new Date('2026-12-23T12:50:00Z'),
+    });
+    assert.equal(afternoon.featuredDinner?.date, '2026-12-23');
+    assert.equal(afternoon.featuredDinner?.mealType, 'dinner');
+    assert.equal(afternoon.featuredDinner?.title, 'Aardappelpuree met kip');
+    assert.equal(afternoon.featuredDinner?.isToday, true);
+    assert.equal(afternoon.featuredDinner?.badgeLabel, 'Vanavond');
+
+    // 17:49 (19 minutes after 17:30) -> still shows today's dinner as "Nu"
+    const duringDinner = buildDashboardViewModel(db, config, {
+      now: new Date('2026-12-23T17:49:00Z'),
+    });
+    assert.equal(duringDinner.featuredDinner?.date, '2026-12-23');
+    assert.equal(duringDinner.featuredDinner?.isNow, true);
+    assert.equal(duringDinner.featuredDinner?.badgeLabel, 'Nu');
+
+    // 17:50 (20 minutes after 17:30) -> NO later meal today, so stays on today's dinner (does NOT jump to tomorrow)
+    const afterDinner = buildDashboardViewModel(db, config, {
+      now: new Date('2026-12-23T17:50:00Z'),
+    });
+    assert.equal(afterDinner.featuredDinner?.date, '2026-12-23');
+    assert.equal(afterDinner.featuredDinner?.title, 'Aardappelpuree met kip');
+    assert.equal(afterDinner.featuredDinner?.isToday, true);
+    assert.equal(afterDinner.featuredDinner?.isPast, true);
+    assert.equal(afterDinner.featuredDinner?.badgeLabel, 'Vanavond');
+
+    // When a day has no meals scheduled at all, show the next upcoming future meal
+    const emptyDay = buildDashboardViewModel(db, config, {
+      now: new Date('2026-12-22T14:00:00Z'),
+    });
+    assert.equal(emptyDay.featuredDinner?.date, '2026-12-23');
+    assert.equal(emptyDay.featuredDinner?.mealType, 'lunch');
+    assert.equal(emptyDay.featuredDinner?.isTomorrow, true);
+  } finally {
+    db.close();
+  }
+});
+
+test('Activities support one-off dates, weekly repeats, isNow status, and auto-hide after endTime', () => {
+  const config = loadConfig({ DISPLAY_LANGUAGE: 'nl', RECIPIENT_NAME: 'Mama', TIMEZONE: 'UTC' });
+  const db = new MamaDatabase(':memory:');
+  try {
+    // 2026-12-23 is Wednesday (weekday 3)
+    db.addActivity({
+      title: 'Samen zingen',
+      repeatDays: [1, 3, 5],
+      startTime: '10:00',
+      endTime: '11:00',
+      location: 'Huiskamer',
+    });
+    db.addActivity({
+      title: 'Fysiotherapie',
+      date: '2026-12-23',
+      startTime: '14:00',
+      endTime: '14:45',
+    });
+    db.addActivity({
+      title: 'Donderdag muziek',
+      repeatDays: [4],
+      startTime: '10:00',
+      endTime: '11:00',
+    });
+
+    // 10:15 on Wednesday -> both Wed repeating (isNow!) and Wed one-off show; Thu repeating hidden
+    const morning = buildDashboardViewModel(db, config, {
+      now: new Date('2026-12-23T10:15:00Z'),
+    });
+    assert.equal(morning.todayActivities.length, 2);
+    assert.equal(morning.todayActivities[0].title, 'Samen zingen');
+    assert.equal(morning.todayActivities[0].isNow, true);
+    assert.equal(morning.todayActivities[1].title, 'Fysiotherapie');
+    assert.equal(morning.todayActivities[1].isNow, false);
+
+    // 11:00 on Wednesday -> 10:00-11:00 activity has ended and is automatically hidden
+    const afterSinging = buildDashboardViewModel(db, config, {
+      now: new Date('2026-12-23T11:00:00Z'),
+    });
+    assert.equal(afterSinging.todayActivities.length, 1);
+    assert.equal(afterSinging.todayActivities[0].title, 'Fysiotherapie');
+
+    // 10:00 on Thursday -> only Thursday's repeating activity appears
+    const thursday = buildDashboardViewModel(db, config, {
+      now: new Date('2026-12-24T09:30:00Z'),
+    });
+    assert.equal(thursday.todayActivities.length, 1);
+    assert.equal(thursday.todayActivities[0].title, 'Donderdag muziek');
+
+    // Updating a repeating activity updates its days, time, and title
+    const updated = db.updateActivity(thursday.todayActivities[0].id, {
+      title: 'Donderdag zang',
+      repeatDays: [2, 4],
+      startTime: '11:00',
+      endTime: '12:00',
+      location: 'Tuinkamer',
+    });
+    assert.equal(updated?.title, 'Donderdag zang');
+    assert.deepEqual(updated?.repeatDays, [2, 4]);
+    assert.equal(updated?.startTime, '11:00');
+    assert.equal(updated?.location, 'Tuinkamer');
+  } finally {
+    db.close();
+  }
+});
+
+test('HTTP server serves kiosk HTML, admin panel, dashboard JSON, and e-ink PNG', async () => {
+  const config = loadConfig({
+    DISPLAY_LANGUAGE: 'en',
+    RECIPIENT_NAME: 'Mom',
+    TIMEZONE: 'Europe/Amsterdam',
+  });
+  const db = new MamaDatabase(':memory:');
+  seedDemoData(db, { language: 'en', timezone: config.timezone });
+  const ai = new MockAIProvider();
+  const app = createServerApp({ db, config, ai, telegramEnabled: false });
+
+  const server = app.listen(0);
+  const { port } = server.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}`;
+
+  try {
+    const healthRes = await fetch(`${base}/api/health`);
+    assert.equal(healthRes.status, 200);
+    assert.equal(healthRes.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(healthRes.headers.get('x-frame-options'), 'SAMEORIGIN');
+    assert.equal(healthRes.headers.get('referrer-policy'), 'no-referrer');
+    assert.equal(healthRes.headers.get('x-powered-by'), null);
+    const health = (await healthRes.json()) as { ok: boolean; aiProvider: string };
+    assert.equal(health.ok, true);
+    assert.equal(health.aiProvider, 'mock');
+
+    // Brand favicons & apple-touch-icon
+    const svgIconRes = await fetch(`${base}/favicon.svg`);
+    assert.equal(svgIconRes.status, 200);
+    assert.ok((svgIconRes.headers.get('content-type') ?? '').includes('image/svg+xml'));
+    assert.ok((await svgIconRes.text()).startsWith('<svg'));
+
+    const pngIconRes = await fetch(`${base}/apple-touch-icon.png`);
+    assert.equal(pngIconRes.status, 200);
+    assert.equal(pngIconRes.headers.get('content-type'), 'image/png');
+    const iconBuf = Buffer.from(await pngIconRes.arrayBuffer());
+    assert.equal(iconBuf[0], 0x89);
+
+    const kioskRes = await fetch(`${base}/`);
+    assert.equal(kioskRes.status, 200);
+    const kioskHtml = await kioskRes.text();
+    assert.ok(kioskHtml.includes('Mom'));
+    // Ensure inline kiosk <script> has valid JavaScript syntax
+    const scriptMatch = kioskHtml.match(/<script>([\s\S]*?)<\/script>/);
+    assert.ok(scriptMatch, 'Expected inline <script> in kiosk HTML');
+    assert.doesNotThrow(() => new Function(scriptMatch[1]));
+
+    const adminRes = await fetch(`${base}/admin`);
+    assert.equal(adminRes.status, 200);
+    const adminHtml = await adminRes.text();
+    const adminScriptMatch = adminHtml.match(/<script>([\s\S]*?)<\/script>/);
+    assert.ok(adminScriptMatch, 'Expected inline <script> in admin HTML');
+    assert.doesNotThrow(() => new Function(adminScriptMatch[1]));
+    // Ensure no blocking window.alert() or hardcoded personal values remain in /admin
+    assert.ok(!/\balert\s*\(/.test(adminScriptMatch[1]), 'Unexpected alert() in /admin script');
+    assert.ok(
+      !adminHtml.includes('value="Maarten"'),
+      'Unexpected hardcoded value="Maarten" in /admin',
+    );
+    // Ensure WCAG attributes on skip link, language switcher, and external header links
+    assert.ok(
+      adminHtml.includes('class="skip-link" href="#actions-panel"'),
+      'Expected skip-to-actions link',
+    );
+    assert.ok(
+      adminHtml.includes('aria-current="page"'),
+      'Expected active language aria-current="page"',
+    );
+    assert.ok(
+      adminHtml.includes('rel="noopener noreferrer"'),
+      'Expected rel="noopener noreferrer" on external links',
+    );
+    // Ensure no duplicate element IDs exist in /admin HTML
+    const ids = Array.from(adminHtml.matchAll(/\bid="([^"]+)"/g), (m) => m[1]);
+    const uniqueIds = new Set(ids);
+    assert.equal(
+      ids.length,
+      uniqueIds.size,
+      `Duplicate IDs in /admin: ${ids.filter((id, i) => ids.indexOf(id) !== i).join(', ')}`,
+    );
+
+    // E-ink PNG endpoint renders and serves cached identical bytes on repeat request within same minute/version
+    const fetchPng = async () => {
+      const res = await fetch(`${base}/api/display/eink.png`);
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get('content-type'), 'image/png');
+      const buf = Buffer.from(await res.arrayBuffer());
+      assert.equal(buf[0], 0x89);
+      return buf;
+    };
+    const pngBuf1 = await fetchPng();
+    const pngBuf2 = await fetchPng();
+    // If wall-clock minute ticked between request 1 and 2, a 3rd immediate fetch is guaranteed same minute
+    const pngBuf3 = pngBuf1.equals(pngBuf2) ? pngBuf2 : await fetchPng();
+    assert.equal(
+      pngBuf2.equals(pngBuf3),
+      true,
+      'Expected identical cached PNG bytes within the same minute',
+    );
+
+    // Mutating DB bumps version and invalidates cached e-ink PNG
+    const versionBefore = db.getVersion();
+    db.setSetting('recipientName', 'Oma');
+    assert.ok(db.getVersion() > versionBefore);
+
+    // Test creating a simplified message via API
+    const msgRes = await fetch(`${base}/api/messages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        senderName: 'Maarten',
+        rawText: 'Hey mom! Bringing flowers tomorrow afternoon!',
+        simplify: true,
+      }),
+    });
+    assert.equal(msgRes.status, 201);
+    const created = (await msgRes.json()) as { message: { displayText: string } };
+    assert.ok(created.message.displayText.length > 5);
+
+    // Test skin preview query param & persisted adminSkin setting
+    const warmPreviewHtml = await (await fetch(`${base}/admin?skin=warm`)).text();
+    assert.ok(warmPreviewHtml.includes('<body data-skin="warm">'));
+
+    const putSkinRes = await fetch(`${base}/api/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ adminSkin: 'warm' }),
+    });
+    assert.equal(putSkinRes.status, 200);
+    const putSkinBody = (await putSkinRes.json()) as { adminSkin: string };
+    assert.equal(putSkinBody.adminSkin, 'warm');
+    assert.ok((await (await fetch(`${base}/admin`)).text()).includes('<body data-skin="warm">'));
+
+    // Test GET/PUT /api/settings with Telegram user aliases + synonyms
+    const putAliasesRes = await fetch(`${base}/api/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        telegramAliases: [
+          {
+            telegramUser: '@maapteh',
+            displayName: 'Maarten (zoon)',
+            synonyms: ['Maarten', 'Pap'],
+          },
+        ],
+      }),
+    });
+    assert.equal(putAliasesRes.status, 200);
+    const putAliasesBody = (await putAliasesRes.json()) as {
+      telegramAliases: Array<{ telegramUser: string; displayName: string; synonyms: string[] }>;
+      telegramUserAliases: Record<string, string>;
+    };
+    assert.deepEqual(putAliasesBody.telegramUserAliases, { maapteh: 'Maarten (zoon)' });
+    assert.deepEqual(putAliasesBody.telegramAliases, [
+      { telegramUser: 'maapteh', displayName: 'Maarten (zoon)', synonyms: ['Maarten', 'Pap'] },
+    ]);
+
+    // Updating another setting preserves aliases & synonyms
+    const putLangRes = await fetch(`${base}/api/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ language: 'nl' }),
+    });
+    assert.equal(putLangRes.status, 200);
+    const getSettingsRes = await fetch(`${base}/api/settings`);
+    assert.equal(getSettingsRes.status, 200);
+    const settingsBody = (await getSettingsRes.json()) as {
+      language: string;
+      telegramAliases: Array<{ telegramUser: string; displayName: string; synonyms: string[] }>;
+      telegramUserAliases: Record<string, string>;
+      aliasAvatars: Record<string, string>;
+      telegramUsers: Array<{ userId: number; username: string }>;
+    };
+    assert.equal(settingsBody.language, 'nl');
+    assert.deepEqual(settingsBody.telegramUserAliases, { maapteh: 'Maarten (zoon)' });
+    assert.deepEqual(settingsBody.telegramAliases[0]?.synonyms, ['Maarten', 'Pap']);
+    assert.deepEqual(settingsBody.aliasAvatars, {});
+    assert.deepEqual(settingsBody.telegramUsers, []);
+
+    // Once a Telegram user is recorded with an avatar, admin messages & visits using a synonym
+    // resolve to the display name and attach the local Telegram avatar automatically
+    db.upsertTelegramUser({
+      userId: 777,
+      username: 'maapteh',
+      firstName: 'Maarten',
+      avatarUrl: '/api/avatars/tg-777.jpg',
+    });
+
+    const synMsgRes = await fetch(`${base}/api/messages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        senderName: 'Maarten',
+        rawText: 'Tot morgen!',
+        simplify: false,
+      }),
+    });
+    assert.equal(synMsgRes.status, 201);
+    const synMsgBody = (await synMsgRes.json()) as {
+      message: { senderName: string; senderAvatar: string };
+    };
+    assert.equal(synMsgBody.message.senderName, 'Maarten (zoon)');
+    assert.equal(synMsgBody.message.senderAvatar, '/api/avatars/tg-777.jpg');
+
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const synVisitRes = await fetch(`${base}/api/visits`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        date: todayIso,
+        time: '15:00',
+        visitorName: 'Pap',
+      }),
+    });
+    assert.equal(synVisitRes.status, 201);
+    const synVisitBody = (await synVisitRes.json()) as {
+      visit: { visitorName: string; visitorAvatar: string };
+    };
+    assert.equal(synVisitBody.visit.visitorName, 'Maarten (zoon)');
+    assert.equal(synVisitBody.visit.visitorAvatar, '/api/avatars/tg-777.jpg');
+
+    const dashAfterAlias = buildDashboardViewModel(db, config, {
+      now: new Date(`${todayIso}T10:00:00Z`),
+    });
+    const maartenVisit = dashAfterAlias.todayVisits.find((v) => v.visitorName === 'Maarten (zoon)');
+    assert.equal(maartenVisit?.visitorAvatar, '/api/avatars/tg-777.jpg');
+    const maartenMsg = dashAfterAlias.messages.find((m) => m.senderName === 'Maarten (zoon)');
+    assert.equal(maartenMsg?.senderAvatar, '/api/avatars/tg-777.jpg');
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    db.close();
+  }
+});
+
+test('DISPLAY_TOKEN protects kiosk, dashboard, e-ink, and schedule endpoints while keeping /api/health open', async () => {
+  const config = loadConfig({
+    DISPLAY_LANGUAGE: 'nl',
+    RECIPIENT_NAME: 'Mama',
+    TIMEZONE: 'Europe/Amsterdam',
+    DISPLAY_TOKEN: 'secret-screen-key',
+    ADMIN_TOKEN: 'secret-admin-key',
+  });
+  const db = new MamaDatabase(':memory:');
+  seedDemoData(db, { language: 'nl', timezone: config.timezone });
+  const app = createServerApp({ db, config, ai: new MockAIProvider(), telegramEnabled: false });
+
+  const server = app.listen(0);
+  const { port } = server.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}`;
+
+  try {
+    // Health endpoint stays open for hosting health checks
+    assert.equal((await fetch(`${base}/api/health`)).status, 200);
+
+    // Without token -> 401
+    assert.equal((await fetch(`${base}/`)).status, 401);
+    assert.equal((await fetch(`${base}/api/dashboard`)).status, 401);
+    assert.equal((await fetch(`${base}/api/display/eink.png`)).status, 401);
+    assert.equal((await fetch(`${base}/api/visits`)).status, 401);
+    assert.equal((await fetch(`${base}/api/activities`)).status, 401);
+    assert.equal((await fetch(`${base}/?k=wrong`)).status, 401);
+
+    // With valid ?k=DISPLAY_TOKEN -> 200
+    assert.equal((await fetch(`${base}/?k=secret-screen-key`)).status, 200);
+    assert.equal((await fetch(`${base}/api/dashboard?k=secret-screen-key`)).status, 200);
+    assert.equal((await fetch(`${base}/api/display/eink.png?k=secret-screen-key`)).status, 200);
+    assert.equal((await fetch(`${base}/api/activities?k=secret-screen-key`)).status, 200);
+
+    // With x-display-token header -> 200
+    assert.equal(
+      (
+        await fetch(`${base}/api/dashboard`, {
+          headers: { 'x-display-token': 'secret-screen-key' },
+        })
+      ).status,
+      200,
+    );
+
+    // Settings endpoint requires ADMIN_TOKEN (display token alone is not enough)
+    assert.equal(
+      (await fetch(`${base}/api/settings`, { headers: { 'x-display-token': 'secret-screen-key' } }))
+        .status,
+      401,
+    );
+    assert.equal(
+      (await fetch(`${base}/api/settings`, { headers: { 'x-admin-token': 'secret-admin-key' } }))
+        .status,
+      200,
+    );
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    db.close();
+  }
+});
+
+test('Auth rate limiter blocks an IP with 429 after 10 failed token attempts', async () => {
+  const db = new MamaDatabase(':memory:');
+  const config = loadConfig({
+    AI_PROVIDER: 'mock',
+    DISPLAY_LANGUAGE: 'nl',
+    TIMEZONE: 'Europe/Amsterdam',
+    SEED_DEMO_DATA: 'false',
+    DISPLAY_TOKEN: 'secret-screen-key',
+    ADMIN_TOKEN: 'secret-admin-key',
+  });
+  const app = createServerApp({
+    db,
+    config,
+    ai: new MockAIProvider(),
+    telegramEnabled: false,
+  });
+
+  const server = app.listen(0);
+  const { port } = server.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}`;
+
+  try {
+    const attackerHeaders = { 'fly-client-ip': '203.0.113.10' };
+    const failedResponses = await Promise.all(
+      Array.from({ length: 10 }, (_, i) =>
+        fetch(`${base}/admin?token=wrong-${i}`, { headers: attackerHeaders }),
+      ),
+    );
+    for (const res of failedResponses) {
+      assert.equal(res.status, 401);
+    }
+
+    // 11th attempt from same IP is blocked with 429 + Retry-After (up to 15 min = 900s)
+    const blockedRes = await fetch(`${base}/admin?token=secret-admin-key`, {
+      headers: attackerHeaders,
+    });
+    assert.equal(blockedRes.status, 429);
+    const retryAfter = Number(blockedRes.headers.get('retry-after'));
+    assert.ok(
+      retryAfter > 0 && retryAfter <= 900,
+      `Expected Retry-After in 1..900, got ${retryAfter}`,
+    );
+
+    // A different IP with the valid token is unaffected
+    const okRes = await fetch(`${base}/admin?token=secret-admin-key`, {
+      headers: { 'fly-client-ip': '203.0.113.20' },
+    });
+    assert.equal(okRes.status, 200);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    db.close();
+  }
+});
+
+test('Message simplify & create APIs fall back to original text when AI provider throws', async () => {
+  const db = new MamaDatabase(':memory:');
+  const config = loadConfig({
+    AI_PROVIDER: 'mock',
+    DISPLAY_LANGUAGE: 'nl',
+    TIMEZONE: 'Europe/Amsterdam',
+    SEED_DEMO_DATA: 'false',
+  });
+  const failingAi = {
+    name: 'gemini',
+    async simplifyMessage() {
+      throw new Error('Gemini 503 overloaded');
+    },
+    async extractWeeklyMenu() {
+      throw new Error('Gemini 503 overloaded');
+    },
+  };
+  const app = createServerApp({
+    db,
+    config,
+    ai: failingAi,
+    telegramEnabled: false,
+  });
+
+  const server = app.listen(0);
+  const { port } = server.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}`;
+
+  try {
+    const simplifyRes = await fetch(`${base}/api/messages/simplify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ senderName: 'Maarten', rawText: 'Tot straks mama!' }),
+    });
+    assert.equal(simplifyRes.status, 200);
+    const simplified = (await simplifyRes.json()) as { simplifiedText: string; fallback?: boolean };
+    assert.equal(simplified.simplifiedText, 'Tot straks mama!');
+    assert.equal(simplified.fallback, true);
+
+    const createRes = await fetch(`${base}/api/messages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ senderName: 'Maarten', rawText: 'Tot straks mama!', simplify: true }),
+    });
+    assert.equal(createRes.status, 201);
+    const created = (await createRes.json()) as {
+      message: { displayText: string };
+      aiFallback?: boolean;
+    };
+    assert.equal(created.message.displayText, 'Tot straks mama!');
+    assert.equal(created.aiFallback, true);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    db.close();
+  }
+});

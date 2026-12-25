@@ -1,0 +1,22 @@
+services:
+  dichtbij:
+    image: dichtbij:local
+    build: .
+    container_name: dichtbij-dashboard
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    ports:
+      - "${PORT:-3000}:${PORT:-3000}"
+    env_file:
+      - .env
+    environment:
+      - DATABASE_PATH=/app/data/dichtbij.db
+    volumes:
+      # On Linux hosts, ensure ./data is writable by UID 1000 (the container's non-root `node` user)
+      - ./data:/app/data

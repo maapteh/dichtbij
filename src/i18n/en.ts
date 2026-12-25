@@ -1,0 +1,70 @@
+import type { Translations } from './nl.js';
+
+export const en: Translations = {
+  locale: 'en-GB',
+  partsOfDay: {
+    morning: 'Morning',
+    afternoon: 'Afternoon',
+    evening: 'Evening',
+    night: 'Night',
+  },
+  greetings: {
+    morning: 'Good morning',
+    afternoon: 'Good afternoon',
+    evening: 'Good evening',
+    night: 'Sleep well',
+  },
+  sections: {
+    mealsTitle: 'Dinner',
+    activitiesTitle: 'Activities',
+    visitsTitle: 'Visits',
+    messagesTitle: 'Family Notes',
+  },
+  meals: {
+    breakfast: 'Breakfast',
+    lunch: 'Lunch',
+    dinner: 'Dinner',
+    snack: 'Snack',
+    nextBadge: 'Up next',
+    tonightBadge: 'Tonight',
+    nowBadge: 'Now',
+    tomorrowBadge: 'Tomorrow',
+    todayAt: 'Today at',
+    tomorrowAt: 'Tomorrow at',
+    empty: 'Dinner has not been added yet.',
+  },
+  visits: {
+    emptyToday: 'No visits planned for today.',
+    nextVisitPrefix: 'Next visit:',
+    todayAt: 'Today at',
+    tomorrowAt: 'Tomorrow at',
+    withNote: '—',
+  },
+  messages: {
+    fromPrefix: 'Love,',
+    empty: 'Thinking of you today!',
+  },
+  status: {
+    offlineBanner: 'Temporarily offline — showing your schedule for today.',
+    updatedAt: 'Updated at',
+  },
+  weekdays: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+  months: [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ],
+  relative: {
+    today: 'Today',
+    tomorrow: 'Tomorrow',
+  },
+};

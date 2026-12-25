@@ -1,0 +1,742 @@
+import type { AdminUiStrings } from './strings.js';
+
+export function renderAdminClientScript(ui: AdminUiStrings, displayToken: string): string {
+  const serializedUi = JSON.stringify(ui).replaceAll('<', '\\u003c');
+  const serializedDisplayKey = JSON.stringify(displayToken);
+
+  return `
+    const UI = ${serializedUi};
+    const tokenParam = new URLSearchParams(window.location.search).get('token') || '';
+    const displayKey = ${serializedDisplayKey};
+    const NIGHT_KEY = 'dichtbij_admin_night_preview_v1';
+    const TAB_KEY = 'dichtbij_admin_preview_tab_v1';
+    const SENDER_KEY = 'dichtbij_admin_last_sender_v1';
+    const OPTION_VIEWS = ['messages', 'visits', 'activities', 'menu', 'settings'];
+
+    let lastExtractedMeals = [];
+    let cachedActivities = [];
+    let editingActivityId = null;
+    let cachedAliases = [];
+    let editingAliasKey = null;
+    let isNightPreview = false;
+    let activePreviewTab = 'eink';
+    let activeOption = null;
+
+    try {
+      isNightPreview = localStorage.getItem(NIGHT_KEY) === '1';
+      const savedTab = localStorage.getItem(TAB_KEY);
+      if (savedTab === 'tablet' || savedTab === 'eink') {
+        activePreviewTab = savedTab;
+      }
+    } catch {}
+
+    function esc(str) {
+      const div = document.createElement('div');
+      div.textContent = str == null ? '' : String(str);
+      return div.innerHTML;
+    }
+
+    function setStatus(id, text, isError) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text || '';
+      el.classList.toggle('is-error', Boolean(isError));
+      el.setAttribute('role', isError ? 'alert' : 'status');
+    }
+
+    async function extractErrorText(res) {
+      try {
+        const data = await res.json();
+        if (typeof data.error === 'string' && data.error) return data.error;
+      } catch {}
+      return UI.requestFailed;
+    }
+
+    function withDisplayKey(url) {
+      if (!displayKey) return url;
+      const sep = url.includes('?') ? '&' : '?';
+      return url + sep + 'k=' + encodeURIComponent(displayKey);
+    }
+
+    function apiHeaders() {
+      const h = { 'Content-Type': 'application/json' };
+      if (tokenParam) h['x-admin-token'] = tokenParam;
+      if (displayKey) h['x-display-token'] = displayKey;
+      return h;
+    }
+
+    function selectPreviewTab(tab) {
+      activePreviewTab = tab === 'tablet' ? 'tablet' : 'eink';
+      try {
+        localStorage.setItem(TAB_KEY, activePreviewTab);
+      } catch {}
+
+      const tabEink = document.getElementById('tab-eink');
+      const tabTablet = document.getElementById('tab-tablet');
+      const panelEink = document.getElementById('panel-eink');
+      const panelTablet = document.getElementById('panel-tablet');
+
+      const isEink = activePreviewTab === 'eink';
+      tabEink.setAttribute('aria-selected', isEink ? 'true' : 'false');
+      tabTablet.setAttribute('aria-selected', isEink ? 'false' : 'true');
+      panelEink.classList.toggle('hidden', !isEink);
+      panelTablet.classList.toggle('hidden', isEink);
+      
+      if (!isEink) {
+        const frame = document.getElementById('kiosk-preview');
+        if (frame && (frame.dataset.stale === '1' || !frame.dataset.loaded)) {
+          const kioskTheme = isNightPreview ? 'night' : 'day';
+          frame.src = withDisplayKey('/?theme=' + kioskTheme + '&t=' + Date.now());
+          frame.dataset.loaded = '1';
+          frame.dataset.stale = '0';
+        }
+      }
+    }
+
+    function handleTabKeydown(ev) {
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+        ev.preventDefault();
+        const next = activePreviewTab === 'eink' ? 'tablet' : 'eink';
+        selectPreviewTab(next);
+        document.getElementById(next === 'eink' ? 'tab-eink' : 'tab-tablet').focus();
+      }
+    }
+
+    function focusFirstField(target) {
+      const firstField = document.querySelector(
+        '#view-' + target + ' input:not([type="hidden"]):not([disabled]), ' +
+        '#view-' + target + ' textarea:not([disabled]), ' +
+        '#view-' + target + ' select:not([disabled])',
+      );
+      if (firstField) {
+        firstField.focus();
+        return;
+      }
+      const backBtn = document.querySelector('#view-' + target + ' .back-btn');
+      if (backBtn) backBtn.focus();
+    }
+
+    function focusFirstAction(ev) {
+      if (ev) ev.preventDefault();
+      if (activeOption) {
+        focusFirstField(activeOption);
+        return;
+      }
+      const firstOption = document.querySelector('#view-options-root .option-row');
+      if (firstOption) {
+        firstOption.focus();
+        return;
+      }
+      const panel = document.getElementById('actions-panel');
+      if (panel) panel.focus();
+    }
+
+    function openOption(name, fromHash) {
+      const prevOption = activeOption;
+      const target = OPTION_VIEWS.includes(name) ? name : null;
+      activeOption = target;
+      const rootEl = document.getElementById('view-options-root');
+      if (rootEl) rootEl.classList.toggle('hidden', target !== null);
+      for (const view of OPTION_VIEWS) {
+        const el = document.getElementById('view-' + view);
+        if (el) el.classList.toggle('hidden', view !== target);
+      }
+      if (!fromHash) {
+        const nextHash = target ? '#' + target : '';
+        if (window.location.hash !== nextHash) {
+          history.replaceState(null, '', window.location.pathname + window.location.search + nextHash);
+        }
+      }
+      if (target) {
+        focusFirstField(target);
+      } else if (prevOption) {
+        const idx = OPTION_VIEWS.indexOf(prevOption);
+        const rows = document.querySelectorAll('#view-options-root .option-row');
+        if (idx >= 0 && rows[idx]) rows[idx].focus();
+      }
+    }
+
+    window.addEventListener('hashchange', () => {
+      const h = window.location.hash.replace(/^#/, '');
+      openOption(OPTION_VIEWS.includes(h) ? h : null, true);
+    });
+
+    function applyPreviewTheme(reload) {
+      document.body.classList.toggle('dark-mode', isNightPreview);
+      const headerBg = getComputedStyle(document.body).getPropertyValue('--header-bg').trim();
+      if (headerBg) {
+        document.documentElement.style.background = headerBg;
+        const themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) themeMeta.setAttribute('content', headerBg);
+      }
+      const toggleBtn = document.getElementById('night-toggle');
+      if (toggleBtn) {
+        toggleBtn.classList.toggle('active', isNightPreview);
+        toggleBtn.setAttribute('aria-pressed', isNightPreview ? 'true' : 'false');
+        toggleBtn.textContent = isNightPreview ? UI.dayMode : UI.nightMode;
+      }
+      const linkKiosk = document.getElementById('link-kiosk');
+      const linkEinkPng = document.getElementById('link-eink-png');
+      if (linkKiosk) linkKiosk.href = withDisplayKey(isNightPreview ? '/?theme=night' : '/?theme=day');
+      if (linkEinkPng) linkEinkPng.href = withDisplayKey(isNightPreview ? '/api/display/eink.png?theme=dark' : '/api/display/eink.png?theme=light');
+      if (reload) reloadPreviews();
+    }
+
+    async function switchLanguage(lang) {
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: apiHeaders(),
+        body: JSON.stringify({ language: lang }),
+      });
+      if (res.ok) {
+        window.location.reload();
+      }
+    }
+
+    function toggleNightMode() {
+      isNightPreview = !isNightPreview;
+      try {
+        localStorage.setItem(NIGHT_KEY, isNightPreview ? '1' : '0');
+      } catch {}
+      applyPreviewTheme(true);
+    }
+
+    function reloadPreviews() {
+      const ts = Date.now();
+      const kioskTheme = isNightPreview ? 'night' : 'day';
+      const einkTheme = isNightPreview ? 'dark' : 'light';
+      const frame = document.getElementById('kiosk-preview');
+      if (activePreviewTab === 'tablet' && frame) {
+        frame.src = withDisplayKey('/?theme=' + kioskTheme + '&t=' + ts);
+        frame.dataset.loaded = '1';
+        frame.dataset.stale = '0';
+      } else if (frame) {
+        frame.dataset.stale = '1';
+      }
+      document.getElementById('eink-preview').src = withDisplayKey('/api/display/eink.png?theme=' + einkTheme + '&t=' + ts);
+    }
+
+    const TRASH_SVG =
+      '<svg class="trash-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<g class="trash-lid">' +
+          '<path d="M7.5 4.5V3.5C7.5 2.95 7.95 2.5 8.5 2.5H11.5C12.05 2.5 12.5 2.95 12.5 3.5V4.5" />' +
+          '<line x1="3.5" y1="5" x2="16.5" y2="5" />' +
+        '</g>' +
+        '<path d="M5 5.5L5.8 15.8C5.9 16.8 6.7 17.5 7.7 17.5H12.3C13.3 17.5 14.1 16.8 14.2 15.8L15 5.5" />' +
+        '<line x1="8.2" y1="8.5" x2="8.5" y2="14.2" />' +
+        '<line x1="11.8" y1="8.5" x2="11.5" y2="14.2" />' +
+      '</svg>';
+
+    function renderDeleteBtn(handlerCall) {
+      return '<button type="button" class="danger" onclick="' + handlerCall + '">' + TRASH_SVG + '<span>' + UI.remove + '</span></button>';
+    }
+
+    function runWithBinAnimation(btn, action) {
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.add('deleting');
+        setTimeout(() => { void action(); }, 280);
+      } else {
+        void action();
+      }
+    }
+
+    async function loadData() {
+      const [dashRes, mealsRes, visitsRes, actRes, settingsRes] = await Promise.all([
+        fetch(withDisplayKey('/api/dashboard')),
+        fetch(withDisplayKey('/api/meals')),
+        fetch(withDisplayKey('/api/visits')),
+        fetch(withDisplayKey('/api/activities')),
+        fetch('/api/settings', { headers: apiHeaders() }),
+      ]);
+      const dash = await dashRes.json();
+      const meals = await mealsRes.json();
+      const visits = await visitsRes.json();
+      const acts = await actRes.json();
+      const settings = settingsRes.ok ? await settingsRes.json() : {};
+
+      const msgItems = dash.messages || [];
+      const visitItems = visits.visits || [];
+      const mealItems = meals.meals || [];
+      cachedActivities = acts.activities || [];
+      renderTelegramUsersDatalist(settings.telegramUsers || []);
+      renderAliases(settings.telegramAliases || [], settings.aliasAvatars || {});
+
+      const setBadge = (id, count, label) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = String(count);
+        el.setAttribute('aria-label', count + ' ' + label);
+        el.classList.toggle('is-zero', count <= 0);
+      };
+
+      setBadge('badge-messages', msgItems.length, UI.countActive);
+      setBadge('badge-visits', visitItems.length, UI.countPlanned);
+      setBadge('badge-activities', cachedActivities.length, UI.countActive);
+      setBadge('badge-meals', mealItems.length, UI.countSaved);
+
+      document.getElementById('active-messages').innerHTML = msgItems.map((m) => (
+        '<div class="item"><div><strong>' + esc(m.senderName) + '</strong>: ' + esc(m.displayText) + '</div>' +
+        renderDeleteBtn('deleteMessage(' + Number(m.id) + ', this)') + '</div>'
+      )).join('');
+
+      document.getElementById('visit-items').innerHTML = visitItems.map((v) => (
+        '<div class="item"><div><strong>' + esc(v.date) + ' ' + esc(v.time) + '</strong> — ' + esc(v.visitorName) +
+        (v.relationship ? ' (' + esc(v.relationship) + ')' : '') +
+        (v.note ? '<div class="muted">' + esc(v.note) + '</div>' : '') + '</div>' +
+        renderDeleteBtn('deleteVisit(' + Number(v.id) + ', this)') + '</div>'
+      )).join('');
+
+      document.getElementById('meal-items').innerHTML = mealItems.slice(0, 8).map((m) => (
+        '<div class="item"><div><strong>' + esc(m.date) + ' ' + esc(m.time) + '</strong> (' + esc(m.mealType) + ') — ' + esc(m.title) +
+        (m.description ? '<div class="muted">' + esc(m.description) + '</div>' : '') + '</div>' +
+        renderDeleteBtn('deleteMeal(' + Number(m.id) + ', this)') + '</div>'
+      )).join('');
+
+      const dayNames = UI.dayNames;
+      document.getElementById('activity-items').innerHTML = cachedActivities.map((a) => {
+        const when = a.repeatDays && a.repeatDays.length > 0
+          ? UI.everyPrefix + ' ' + a.repeatDays.map((d) => dayNames[d]).join(', ')
+          : (a.date || '');
+        return (
+          '<div class="item"><div><strong>' + esc(when) + ' · ' + esc(a.startTime) + '–' + esc(a.endTime) + '</strong> — ' + esc(a.title) +
+          (a.location ? ' <span class="muted">(' + esc(a.location) + ')</span>' : '') + '</div>' +
+          '<div style="display:flex; gap:6px; flex-shrink:0;">' +
+            '<button type="button" class="secondary row-edit-btn" onclick="startEditActivity(' + Number(a.id) + ')">' + esc(UI.edit) + '</button>' +
+            renderDeleteBtn('deleteActivity(' + Number(a.id) + ', this)') +
+          '</div></div>'
+        );
+      }).join('');
+    }
+
+    async function previewSimplify() {
+      const senderName = document.getElementById('msg-sender').value.trim() || 'Family';
+      const rawText = document.getElementById('msg-raw').value.trim();
+      if (!rawText) return;
+      const box = document.getElementById('simplify-preview');
+      box.classList.add('visible');
+      box.innerHTML = UI.simplifying;
+      const res = await fetch('/api/messages/simplify', {
+        method: 'POST',
+        headers: apiHeaders(),
+        body: JSON.stringify({ senderName, rawText }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const errMsg = typeof data.error === 'string' ? data.error : JSON.stringify(data.error || data);
+        box.innerHTML = '<strong>⚠️ Error (' + Number(res.status) + '):</strong> ' + esc(errMsg);
+        return;
+      }
+      box.innerHTML = '<strong>' + esc(UI.simplifiedPreview) + ' (' + esc(data.provider) + '):</strong><br/>' +
+        '<div style="font-size:1.05rem; margin:6px 0;">' + esc(data.simplifiedText) + '</div>' +
+        '<div class="muted">' + esc(data.changesSummary || '') + '</div>';
+    }
+
+    async function publishMessage(simplify) {
+      const senderName = document.getElementById('msg-sender').value.trim() || 'Family';
+      const rawText = document.getElementById('msg-raw').value.trim();
+      if (!rawText) return;
+      setStatus('msg-status', '', false);
+      try {
+        localStorage.setItem(SENDER_KEY, senderName);
+      } catch {}
+      const res = await fetch('/api/messages', {
+        method: 'POST',
+        headers: apiHeaders(),
+        body: JSON.stringify({ senderName, rawText, simplify }),
+      });
+      if (!res.ok) {
+        setStatus('msg-status', await extractErrorText(res), true);
+        return;
+      }
+      document.getElementById('msg-raw').value = '';
+      document.getElementById('simplify-preview').classList.remove('visible');
+      await loadData();
+      reloadPreviews();
+    }
+
+    function deleteMessage(id, btn) {
+      runWithBinAnimation(btn, async () => {
+        await fetch('/api/messages/' + id, { method: 'DELETE', headers: apiHeaders() });
+        await loadData();
+        reloadPreviews();
+      });
+    }
+
+    async function addVisit() {
+      const date = document.getElementById('visit-date').value;
+      const time = document.getElementById('visit-time').value;
+      const visitorName = document.getElementById('visit-name').value.trim();
+      const relationship = document.getElementById('visit-rel').value.trim();
+      const note = document.getElementById('visit-note').value.trim();
+      if (!date || !time || !visitorName) return;
+      setStatus('visit-status', '', false);
+      const res = await fetch('/api/visits', {
+        method: 'POST',
+        headers: apiHeaders(),
+        body: JSON.stringify({ date, time, visitorName, relationship, note }),
+      });
+      if (!res.ok) {
+        setStatus('visit-status', await extractErrorText(res), true);
+        return;
+      }
+      document.getElementById('visit-name').value = '';
+      document.getElementById('visit-note').value = '';
+      await loadData();
+      reloadPreviews();
+    }
+
+    function deleteVisit(id, btn) {
+      runWithBinAnimation(btn, async () => {
+        await fetch('/api/visits/' + id, { method: 'DELETE', headers: apiHeaders() });
+        await loadData();
+        reloadPreviews();
+      });
+    }
+
+    function onMealTypeChange() {
+      const typeEl = document.getElementById('meal-type');
+      const timeEl = document.getElementById('meal-time');
+      if (!typeEl || !timeEl) return;
+      const defaults = { breakfast: '08:30', lunch: '12:30', dinner: '17:30', snack: '15:00' };
+      const nextTime = defaults[typeEl.value];
+      if (nextTime && Object.values(defaults).includes(timeEl.value)) {
+        timeEl.value = nextTime;
+      }
+    }
+
+    async function addMeal() {
+      const date = document.getElementById('meal-date').value;
+      const mealType = document.getElementById('meal-type').value;
+      const time = document.getElementById('meal-time').value;
+      const title = document.getElementById('meal-title').value.trim();
+      const description = document.getElementById('meal-desc').value.trim();
+      if (!date || !time || !title) return;
+      setStatus('meal-status', '', false);
+      const res = await fetch('/api/meals', {
+        method: 'POST',
+        headers: apiHeaders(),
+        body: JSON.stringify({ date, mealType, time, title, description }),
+      });
+      if (!res.ok) {
+        setStatus('meal-status', await extractErrorText(res), true);
+        return;
+      }
+      document.getElementById('meal-title').value = '';
+      document.getElementById('meal-desc').value = '';
+      await loadData();
+      reloadPreviews();
+    }
+
+    function deleteMeal(id, btn) {
+      runWithBinAnimation(btn, async () => {
+        await fetch('/api/meals/' + id, { method: 'DELETE', headers: apiHeaders() });
+        await loadData();
+        reloadPreviews();
+      });
+    }
+
+    function onMenuFileChange() {
+      const fileInput = document.getElementById('menu-file');
+      const btn = document.getElementById('menu-extract-btn');
+      if (btn) btn.disabled = !(fileInput && fileInput.files && fileInput.files.length > 0);
+    }
+
+    async function scanMenuPhoto() {
+      const fileInput = document.getElementById('menu-file');
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const box = document.getElementById('menu-ocr-result');
+      box.classList.add('visible');
+      box.innerHTML = UI.scanningMenu;
+
+      const base64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const str = String(reader.result || '');
+          resolve(str.includes(',') ? str.split(',')[1] : str);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+
+      const res = await fetch('/api/meals/extract-menu', {
+        method: 'POST',
+        headers: apiHeaders(),
+        body: JSON.stringify({ imageBase64: base64, mimeType: file.type || 'image/jpeg', autoSave: false }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        box.innerHTML = '<strong>⚠️ Error:</strong> ' + esc(data.error || 'Menu scan failed');
+        return;
+      }
+      lastExtractedMeals = data.meals || [];
+      const list = lastExtractedMeals
+        .map((m) => '<li><strong>' + esc(m.date) + ' ' + esc(m.time) + '</strong> — ' + esc(m.title) + '</li>')
+        .join('');
+      box.innerHTML =
+        '<strong>' + lastExtractedMeals.length + ' ' + esc(UI.foundMeals) + ' (' + esc(data.provider) + '):</strong>' +
+        '<ul style="margin:8px 0 10px 18px; padding:0;">' + list + '</ul>' +
+        (data.notes ? '<div class="muted" style="margin-bottom:8px;">' + esc(data.notes) + '</div>' : '') +
+        (lastExtractedMeals.length > 0 ? '<div class="actions"><button type="button" onclick="saveExtractedMeals()">' + esc(UI.saveExtracted) + '</button></div>' : '');
+    }
+
+    async function saveExtractedMeals() {
+      if (!lastExtractedMeals.length) return;
+      setStatus('meal-status', '', false);
+      const res = await fetch('/api/meals/batch', {
+        method: 'POST',
+        headers: apiHeaders(),
+        body: JSON.stringify({ meals: lastExtractedMeals }),
+      });
+      if (!res.ok) {
+        setStatus('meal-status', await extractErrorText(res), true);
+        return;
+      }
+      document.getElementById('menu-ocr-result').classList.remove('visible');
+      document.getElementById('menu-file').value = '';
+      onMenuFileChange();
+      await loadData();
+      reloadPreviews();
+    }
+
+    function renderTelegramUsersDatalist(users) {
+      const list = document.getElementById('tg-users-datalist');
+      if (!list) return;
+      list.innerHTML = (users || []).map((u) => {
+        const value = u.username || String(u.userId);
+        const full = [u.firstName, u.lastName].filter(Boolean).join(' ');
+        const label = u.username
+          ? '@' + u.username + (full ? ' (' + full + ')' : '')
+          : (full ? full + ' (' + u.userId + ')' : String(u.userId));
+        return '<option value="' + esc(value) + '" label="' + esc(label) + '"></option>';
+      }).join('');
+    }
+
+    function renderAliases(aliasesList, aliasAvatarsObj) {
+      cachedAliases = Array.isArray(aliasesList) ? aliasesList : [];
+      const avatars = aliasAvatarsObj || {};
+      const container = document.getElementById('alias-items');
+      if (!container) return;
+      if (cachedAliases.length === 0) {
+        container.innerHTML = '<p class="muted">' + esc(UI.aliasEmpty) + '</p>';
+        return;
+      }
+      container.innerHTML = cachedAliases.map((entry, idx) => {
+        const tgKey = entry.telegramUser;
+        const displayName = entry.displayName;
+        const synonyms = Array.isArray(entry.synonyms) ? entry.synonyms : [];
+        const avatarPath = avatars[tgKey] || '';
+        const initial = (displayName.trim()[0] || tgKey.trim()[0] || 'F').toUpperCase();
+        const avatarHtml = avatarPath
+          ? '<img class="alias-avatar" src="' + esc(withDisplayKey(avatarPath)) + '" alt="" />'
+          : '<span class="alias-avatar-fallback" aria-hidden="true">' + esc(initial) + '</span>';
+        const synHtml = synonyms.length > 0
+          ? '<div class="muted" style="font-size:0.8rem;">' + esc(UI.tgSynonymsPrefix) + ' ' + esc(synonyms.join(', ')) + '</div>'
+          : '';
+        const hintHtml = avatarPath
+          ? ''
+          : '<div class="muted" style="font-size:0.78rem;">' + esc(UI.aliasNoPhotoYet) + '</div>';
+        return (
+          '<div class="item"><div class="alias-row-main">' + avatarHtml +
+          '<div><div><strong>' + esc(tgKey) + '</strong> → ' + esc(displayName) + '</div>' + synHtml + hintHtml + '</div></div>' +
+          '<div style="display:flex; gap:6px; flex-shrink:0;">' +
+            '<button type="button" class="secondary row-edit-btn" onclick="startEditAlias(' + idx + ')">' + esc(UI.edit) + '</button>' +
+            renderDeleteBtn('deleteTelegramAlias(' + idx + ', this)') +
+          '</div></div>'
+        );
+      }).join('');
+    }
+
+    function startEditAlias(idx) {
+      const entry = cachedAliases[idx];
+      if (!entry) return;
+      editingAliasKey = entry.telegramUser;
+      document.getElementById('alias-tg-user').value = entry.telegramUser;
+      document.getElementById('alias-display-name').value = entry.displayName;
+      document.getElementById('alias-synonyms').value = (entry.synonyms || []).join(', ');
+      document.getElementById('alias-submit-btn').textContent = UI.saveChanges;
+      document.getElementById('alias-cancel-btn').style.display = 'inline-block';
+      setStatus('alias-status', '', false);
+      document.getElementById('alias-synonyms').focus();
+    }
+
+    function cancelEditAlias() {
+      editingAliasKey = null;
+      document.getElementById('alias-tg-user').value = '';
+      document.getElementById('alias-display-name').value = '';
+      document.getElementById('alias-synonyms').value = '';
+      document.getElementById('alias-submit-btn').textContent = UI.saveAlias;
+      document.getElementById('alias-cancel-btn').style.display = 'none';
+    }
+
+    async function persistAliases(nextAliases) {
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: apiHeaders(),
+        body: JSON.stringify({ telegramAliases: nextAliases }),
+      });
+      if (!res.ok) {
+        setStatus('alias-status', await extractErrorText(res), true);
+        return null;
+      }
+      const data = await res.json();
+      renderTelegramUsersDatalist(data.telegramUsers || []);
+      renderAliases(data.telegramAliases || [], data.aliasAvatars || {});
+      reloadPreviews();
+      return data;
+    }
+
+    async function saveTelegramAlias() {
+      const tgUser = document.getElementById('alias-tg-user').value.trim().replace(/^@+/, '');
+      const displayName = document.getElementById('alias-display-name').value.trim();
+      const rawSynonyms = document.getElementById('alias-synonyms').value || '';
+      const synonyms = rawSynonyms
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (!tgUser || !displayName) {
+        setStatus('alias-status', UI.aliasValidation, true);
+        return;
+      }
+      const oldLower = editingAliasKey ? editingAliasKey.toLowerCase() : null;
+      const newLower = tgUser.toLowerCase();
+      const next = cachedAliases.filter((entry) => {
+        const kl = entry.telegramUser.toLowerCase();
+        return kl !== oldLower && kl !== newLower;
+      });
+      next.push({ telegramUser: tgUser, displayName, synonyms });
+      const saved = await persistAliases(next);
+      if (saved) {
+        cancelEditAlias();
+        setStatus('alias-status', UI.aliasSaved, false);
+      }
+    }
+
+    function deleteTelegramAlias(idx, btn) {
+      const entry = cachedAliases[idx];
+      if (!entry) return;
+      runWithBinAnimation(btn, async () => {
+        const targetKey = entry.telegramUser;
+        if (editingAliasKey && editingAliasKey.toLowerCase() === targetKey.toLowerCase()) {
+          cancelEditAlias();
+        }
+        const next = cachedAliases.filter(
+          (item) => item.telegramUser.toLowerCase() !== targetKey.toLowerCase(),
+        );
+        await persistAliases(next);
+        setStatus('alias-status', '', false);
+      });
+    }
+
+    function previewSkin(skin) {
+      const normalized = skin === 'warm' || skin === 'calm' ? skin : 'default';
+      document.body.dataset.skin = normalized;
+      const headerBg = getComputedStyle(document.body).getPropertyValue('--header-bg').trim();
+      if (headerBg) {
+        document.documentElement.style.background = headerBg;
+        const themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) themeMeta.setAttribute('content', headerBg);
+      }
+    }
+
+    async function saveSettings() {
+      const recipientName = document.getElementById('setting-name').value.trim();
+      const language = document.getElementById('setting-lang').value;
+      const rawSkin = document.getElementById('setting-skin').value;
+      const adminSkin = rawSkin === 'warm' || rawSkin === 'calm' ? rawSkin : 'default';
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: apiHeaders(),
+        body: JSON.stringify({ recipientName, language, adminSkin }),
+      });
+      if (!res.ok) {
+        setStatus('settings-status', await extractErrorText(res), true);
+        return;
+      }
+      setStatus('settings-status', UI.savedRefreshing, false);
+      window.location.reload();
+    }
+
+    function deleteActivity(id, btn) {
+      runWithBinAnimation(btn, async () => {
+        if (editingActivityId === id) cancelEditActivity();
+        await fetch('/api/activities/' + id, { method: 'DELETE', headers: apiHeaders() });
+        await loadData();
+        reloadPreviews();
+      });
+    }
+
+    function startEditActivity(id) {
+      const act = cachedActivities.find((a) => a.id === id);
+      if (!act) return;
+      editingActivityId = id;
+      document.getElementById('act-title').value = act.title || '';
+      document.getElementById('act-location').value = act.location || '';
+      if (act.date) document.getElementById('act-date').value = act.date;
+      document.getElementById('act-start').value = act.startTime || '10:30';
+      document.getElementById('act-end').value = act.endTime || '11:30';
+      const days = new Set(act.repeatDays || []);
+      document.querySelectorAll('input[name="act-day"]').forEach((el) => {
+        el.checked = days.has(Number(el.value));
+      });
+      document.getElementById('act-submit-btn').textContent = UI.saveChanges;
+      document.getElementById('act-cancel-btn').style.display = 'inline-block';
+      document.getElementById('act-title').focus();
+    }
+
+    function cancelEditActivity() {
+      editingActivityId = null;
+      document.getElementById('act-title').value = '';
+      document.getElementById('act-location').value = '';
+      document.querySelectorAll('input[name="act-day"]').forEach((el) => { el.checked = false; });
+      document.getElementById('act-submit-btn').textContent = UI.addActivity;
+      document.getElementById('act-cancel-btn').style.display = 'none';
+    }
+
+    async function saveActivity() {
+      const title = document.getElementById('act-title').value.trim();
+      const location = document.getElementById('act-location').value.trim();
+      const date = document.getElementById('act-date').value;
+      const startTime = document.getElementById('act-start').value;
+      const endTime = document.getElementById('act-end').value;
+      const repeatDays = Array.from(document.querySelectorAll('input[name="act-day"]:checked')).map((el) => Number(el.value));
+      if (!title || !startTime || !endTime) return;
+      setStatus('activity-status', '', false);
+      const isEdit = editingActivityId !== null;
+      const url = isEdit ? '/api/activities/' + editingActivityId : '/api/activities';
+      const res = await fetch(url, {
+        method: isEdit ? 'PUT' : 'POST',
+        headers: apiHeaders(),
+        body: JSON.stringify({
+          title,
+          location,
+          date: repeatDays.length > 0 ? null : date,
+          repeatDays,
+          startTime,
+          endTime,
+          createdBy: 'admin',
+        }),
+      });
+      if (!res.ok) {
+        setStatus('activity-status', UI.activityValidation, true);
+        return;
+      }
+      cancelEditActivity();
+      await loadData();
+      reloadPreviews();
+    }
+
+    try {
+      const savedSender = localStorage.getItem(SENDER_KEY);
+      const senderInput = document.getElementById('msg-sender');
+      if (savedSender && senderInput && !senderInput.value) {
+        senderInput.value = savedSender;
+      }
+    } catch {}
+
+    selectPreviewTab(activePreviewTab);
+    applyPreviewTheme(true);
+    loadData();
+`;
+}

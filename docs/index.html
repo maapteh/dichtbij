@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dichtbij — Calm Daily Dashboard to Stay Close to Loved Ones</title>
+  <meta name="description" content="Free, open-source, self-hostable daily dashboard for tablets and e-ink displays to bring calm, orientation, and family warmth to a loved one — managed via private Telegram and a WCAG AAA web admin." />
+  <meta property="og:title" content="Dichtbij — Calm Daily Dashboard to Stay Close to Loved Ones" />
+  <meta property="og:description" content="Free, open-source daily orientation dashboard for tablets & 800x480 e-ink frames. Controlled via a private family Telegram group and web admin." />
+  <meta property="og:image" content="dichtbij-preview-day.jpg" />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#00ADE6" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <style>
+    :root {
+      --brand: #00ADE6;
+      --brand-deep: #005B82;
+      --brand-soft: #EBF9FF;
+      --brand-ink: #00141F;
+      --primary-bg: #001F2E;
+      --primary-hover: #00354D;
+      --primary-text: #FFFFFF;
+
+      --bg-page: #F6F8FA;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F0F4F8;
+      --bg-code: #0D141C;
+      --text-code: #E6F1FA;
+
+      --text-primary: #111827;
+      --text-secondary: #1F2937;
+      --text-muted: #4B5563;
+
+      --border-card: #D9DEE7;
+      --border-subtle: #E5E7EB;
+      --focus-ring: #005B82;
+
+      --shadow-card: 0 4px 20px rgba(0, 31, 46, 0.06);
+      --shadow-shot: 0 14px 40px rgba(0, 31, 46, 0.14);
+      --shadow-control: 0 2px 0 rgba(0, 31, 46, 0.22);
+    }
+
+    body.dark-mode {
+      --brand-deep: #38BDF8;
+      --brand-soft: #0B2533;
+      --brand-ink: #001824;
+      --primary-bg: #00ADE6;
+      --primary-hover: #33C2F0;
+      --primary-text: #001824;
+
+      --bg-page: #000000;
+      --bg-surface: #0A0C0F;
+      --bg-subtle: #11151C;
+      --bg-code: #0A0E14;
+      --text-code: #E6F1FA;
+
+      --text-primary: #FFFFFF;
+      --text-secondary: #E5E7EB;
+      --text-muted: #B6C0CE;
+
+      --border-card: #1F242D;
+      --border-subtle: #1F242D;
+      --focus-ring: #00ADE6;
+
+      --shadow-card: none;
+      --shadow-shot: 0 12px 36px rgba(0, 0, 0, 0.65);
+      --shadow-control: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: 16px;
+      top: -100px;
+      z-index: 1000;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: var(--primary-bg);
+      color: var(--primary-text);
+      border: 2px solid #FFFFFF;
+      font-weight: 800;
+      text-decoration: none;
+    }
+    .skip-link:focus,
+    .skip-link:focus-visible { top: 12px; }
+
+    .topbar {
+      background: var(--brand);
+      color: var(--brand-ink);
+      border-bottom: 2px solid rgba(0, 31, 46, 0.14);
+    }
+    body.dark-mode .topbar {
+      background: #000000;
+      color: #FFFFFF;
+      border-bottom: 1px solid #1F242D;
+    }
+    .topbar-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+    }
+    .brand-logo { width: 40px; height: 40px; display: block; flex-shrink: 0; }
+    .brand-name { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+    .brand-tag { font-size: 0.78rem; font-weight: 700; opacity: 0.9; }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav-links {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      margin-right: 6px;
+    }
+    .nav-links a {
+      color: inherit;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+    .nav-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    @media (max-width: 820px) {
+      .nav-links { display: none; }
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      background: #FFFFFF;
+      border: 2px solid #001F2E;
+      border-radius: 999px;
+      padding: 2px;
+      box-shadow: var(--shadow-control);
+    }
+    body.dark-mode .lang-switch {
+      background: #14181F;
+      border-color: #3B4454;
+    }
+    .lang-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 34px;
+      min-width: 48px;
+      padding: 4px 10px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: #00141F;
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lang-btn.is-active { background: #001F2E; color: #FFFFFF; }
+    body.dark-mode .lang-btn { color: #E5E7EB; }
+    body.dark-mode .lang-btn.is-active { background: #00ADE6; color: #001824; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 2px solid #001F2E;
+      background: #FFFFFF;
+      color: #001F2E;
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: var(--shadow-control);
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .pill:hover { background: #EBF9FF; transform: translateY(-1px); }
+    .pill-primary {
+      background: var(--primary-bg);
+      color: var(--primary-text);
+      border-color: var(--primary-bg);
+    }
+    .pill-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+    body.dark-mode .pill {
+      background: #14181F;
+      color: #FFFFFF;
+      border-color: #3B4454;
+    }
+    body.dark-mode .pill:hover {
+      background: #1F2631;
+      border-color: #00ADE6;
+    }
+    body.dark-mode .pill-primary {
+      background: var(--primary-bg);
+      color: var(--primary-text);
+      border-color: var(--primary-bg);
+    }
+    body.dark-mode .pill-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    /* Layout containers */
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+    section { padding: 64px 0; }
+    @media (max-width: 720px) {
+      section { padding: 44px 0; }
+    }
+
+    /* Hero */
+    .hero {
+      padding: 56px 0 40px;
+      text-align: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand-deep);
+      font-size: 0.84rem;
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      margin: 0 auto 16px;
+      max-width: 820px;
+      font-size: clamp(2rem, 4.6vw, 3.35rem);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+    }
+    .hero-sub {
+      margin: 0 auto 28px;
+      max-width: 680px;
+      font-size: clamp(1.04rem, 1.8vw, 1.22rem);
+      color: var(--text-muted);
+    }
+    .hero-ctas {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 36px;
+    }
+    .cta-lg {
+      min-height: 48px;
+      padding: 12px 24px;
+      font-size: 0.98rem;
+    }
+
+    /* Hero Showcase */
+    .shot-controls {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 24px;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-card);
+      margin-bottom: 16px;
+      max-width: 100%;
+    }
+    .shot-tab {
+      min-height: 36px;
+      padding: 6px 16px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .shot-tab[aria-pressed="true"] {
+      background: var(--primary-bg);
+      color: var(--primary-text);
+    }
+    @media (max-width: 600px) {
+      .shot-controls {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+        border-radius: 16px;
+        padding: 6px;
+      }
+      .shot-tab {
+        width: 100%;
+        border-radius: 12px;
+        min-height: 44px;
+      }
+    }
+    .hero-frame {
+      margin: 0 auto;
+      max-width: 1060px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border-card);
+      box-shadow: var(--shadow-shot);
+      background: var(--bg-surface);
+    }
+    .hero-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .shot-caption {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    /* Section Headers */
+    .section-head {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto 40px;
+    }
+    .section-head h2 {
+      margin: 0 0 10px;
+      font-size: clamp(1.6rem, 3vw, 2.25rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .section-head p {
+      margin: 0;
+      font-size: 1.04rem;
+      color: var(--text-muted);
+    }
+
+    /* Steps grid */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+    @media (max-width: 860px) {
+      .grid-3 { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .card {
+      min-width: 0;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+    }
+    .step-num {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--brand-soft);
+      color: var(--brand-deep);
+      font-weight: 800;
+      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 1.12rem;
+      font-weight: 800;
+    }
+    .card p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* Dual control Telegram split */
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 36px;
+      align-items: center;
+    }
+    @media (max-width: 860px) {
+      .split { grid-template-columns: 1fr; }
+    }
+    .tg-shot-wrap {
+      display: flex;
+      justify-content: center;
+    }
+    .tg-shot {
+      width: 100%;
+      max-width: 380px;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--border-card);
+      box-shadow: var(--shadow-shot);
+      display: block;
+    }
+    .check-list {
+      list-style: none;
+      padding: 0;
+      margin: 20px 0 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .check-list li {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      font-size: 0.97rem;
+      color: var(--text-secondary);
+    }
+    .check-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand-deep);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    /* Hardware & Quickstart */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    @media (max-width: 780px) {
+      .grid-2 { grid-template-columns: minmax(0, 1fr); }
+    }
+    pre {
+      margin: 16px 0 0;
+      padding: 16px 18px;
+      border-radius: 12px;
+      background: var(--bg-code);
+      color: var(--text-code);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86rem;
+      line-height: 1.55;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border-card);
+    }
+    pre code {
+      display: block;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: 32px 0 48px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .footer-links {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    footer a {
+      color: var(--brand-deep);
+      font-weight: 700;
+      text-decoration: none;
+    }
+    footer a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#">
+        <svg class="brand-logo" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Dichtbij logo">
+          <rect x="4" y="6" width="36" height="30" rx="7" fill="#FFFFFF" stroke="#001F2E" stroke-width="2.6" />
+          <circle cx="15" cy="17" r="5" stroke="#005B82" stroke-width="2.2" />
+          <path d="M15 14.5V17L16.8 18.2" stroke="#005B82" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M29.5 14.2C28.4 13.1 26.6 13.1 25.5 14.2L25 14.7L24.5 14.2C23.4 13.1 21.6 13.1 20.5 14.2C19.4 15.3 19.4 17.1 20.5 18.2L25 22.6L29.5 18.2C30.6 17.1 30.6 15.3 29.5 14.2Z" fill="#00ADE6" stroke="#001F2E" stroke-width="1.6" stroke-linejoin="round" />
+          <line x1="11" y1="28" x2="25" y2="28" stroke="#001F2E" stroke-width="2.2" stroke-linecap="round" />
+          <circle cx="37" cy="34" r="8" fill="#001F2E" stroke="#FFFFFF" stroke-width="2" />
+          <line x1="33.5" y1="32" x2="40.5" y2="32" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" />
+          <circle cx="38.5" cy="32" r="1.4" fill="#00ADE6" />
+          <line x1="33.5" y1="36" x2="40.5" y2="36" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" />
+          <circle cx="35.5" cy="36" r="1.4" fill="#00ADE6" />
+        </svg>
+        <span>
+          <span class="brand-name" style="display:block;">Dichtbij</span>
+          <span class="brand-tag" style="display:block;" data-i18n="brandTag">Calm daily dashboard</span>
+        </span>
+      </a>
+
+      <nav class="nav-right" aria-label="Navigation">
+        <div class="nav-links">
+          <a href="#how-it-works" data-i18n="navHow">How it works</a>
+          <a href="#telegram" data-i18n="navTelegram">Telegram &amp; Admin</a>
+          <a href="#features" data-i18n="navFeatures">Features</a>
+          <a href="#setup" data-i18n="navSetup">Get started</a>
+        </div>
+
+        <div class="lang-switch" role="group" id="lang-group" aria-label="Language">
+          <button type="button" id="btn-nl" class="lang-btn" lang="nl" aria-pressed="false" onclick="setLang('nl')"><span aria-hidden="true">🇳🇱</span> NL<span class="sr-only"> — Nederlands</span></button>
+          <button type="button" id="btn-en" class="lang-btn is-active" lang="en" aria-pressed="true" aria-current="page" onclick="setLang('en')"><span aria-hidden="true">🇬🇧</span> EN<span class="sr-only"> — English</span></button>
+        </div>
+
+        <button type="button" id="theme-toggle" class="pill pill-primary" aria-pressed="false" onclick="toggleTheme()" data-i18n="nightBtn">🌙 Night Mode</button>
+        <a class="pill" href="https://github.com/maapteh/dichtbij" target="_blank" rel="noopener noreferrer">
+          <span>GitHub</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Opens in new window" data-ext-label><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow" data-i18n="eyebrow">Free &amp; Open Source (MIT) · Self-Hosted · Tablet &amp; E-Ink</div>
+        <h1 data-i18n="heroTitle">Stay close to a loved one, calmly every day.</h1>
+        <p class="hero-sub" data-i18n="heroSub">
+          Dichtbij (Dutch for “close by”) is a quiet, self-hostable daily dashboard for tablets and e-ink screens — showing the day, upcoming meals, activities, who is visiting with their photo, and gentle family notes.
+        </p>
+        <div class="hero-ctas">
+          <a class="pill pill-primary cta-lg" href="https://github.com/maapteh/dichtbij" target="_blank" rel="noopener noreferrer">
+            <span data-i18n="ctaGithub">View on GitHub</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Opens in new window" data-ext-label><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg>
+          </a>
+          <a class="pill cta-lg" href="https://github.com/maapteh/dichtbij/blob/main/docs/HARDWARE_GUIDE.md" target="_blank" rel="noopener noreferrer">
+            <span data-i18n="ctaHardware">Tablet &amp; E-Ink Guide</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Opens in new window" data-ext-label><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg>
+          </a>
+        </div>
+
+        <div class="shot-controls" role="group" aria-label="Preview mode">
+          <button type="button" id="shot-day" class="shot-tab" aria-pressed="true" onclick="setShotMode('day')" data-i18n="shotDay">☀️ Day Mode</button>
+          <button type="button" id="shot-night" class="shot-tab" aria-pressed="false" onclick="setShotMode('night')" data-i18n="shotNight">🌙 OLED Night Mode</button>
+          <button type="button" id="shot-eink" class="shot-tab" aria-pressed="false" onclick="setShotMode('eink')" data-i18n="shotEink">🖼️ E-Ink Frame</button>
+          <button type="button" id="shot-m5" class="shot-tab" aria-pressed="false" onclick="setShotMode('m5')" data-i18n="shotM5">📟 M5Paper</button>
+        </div>
+
+        <figure class="hero-frame">
+          <img id="hero-shot" src="dichtbij-preview-day.jpg" width="1600" height="780" fetchpriority="high" decoding="async" alt="Dichtbij Family Admin web app with live 800x480 e-ink preview" />
+        </figure>
+        <p class="shot-caption" id="shot-caption" data-i18n="captionDay">
+          Family Admin (/admin) with live 800×480 E-Ink &amp; Tablet preview — updates instantly in Day and OLED Night mode.
+        </p>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section id="how-it-works">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="howTitle">Simple for family. Reassuring on their screen.</h2>
+          <p data-i18n="howSub">No complicated portals or subscriptions — coordinate in seconds from the tools your family already uses.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <div class="step-num" aria-hidden="true">1</div>
+            <h3 data-i18n="step1Title">Share from Telegram or /admin</h3>
+            <p data-i18n="step1Desc">Schedule a visit, snap a photo of the weekly menu, add weekly activities, or write a quick family note — from your private family Telegram group or any browser.</p>
+          </article>
+          <article class="card">
+            <div class="step-num" aria-hidden="true">2</div>
+            <h3 data-i18n="step2Title">Gentle AI keeps every note calm</h3>
+            <p data-i18n="step2Desc">Optional AI turns casual messages into 1–2 short, reassuring sentences (replacing “tomorrow” with the actual weekday) and reads weekly menu photos — with one-tap approval.</p>
+          </article>
+          <article class="card">
+            <div class="step-num" aria-hidden="true">3</div>
+            <h3 data-i18n="step3Title">Always clear on tablet or e-ink</h3>
+            <p data-i18n="step3Desc">Their display updates automatically with huge day/time orientation, familiar visitor photos, same-day meal rollover, bedtime night mode, and offline caching.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="telegram">
+      <div class="container">
+        <div class="split">
+          <div>
+            <div class="eyebrow" data-i18n="tgEyebrow">Dual Control · Real Time</div>
+            <h2 style="margin:0 0 12px; font-size:clamp(1.55rem, 2.8vw, 2.15rem); font-weight:800; line-height:1.2;" data-i18n="tgTitle">Coordinate as a whole family in one private Telegram group</h2>
+            <p style="margin:0; color:var(--text-muted); font-size:1.02rem;" data-i18n="tgSub">
+              Everyone in the family stays in sync without anyone having to chase schedules. Prefer a browser? The built-in Family Admin (/admin) does everything too — even without Telegram.
+            </p>
+            <ul class="check-list">
+              <li>
+                <span class="check-dot" aria-hidden="true">✓</span>
+                <span data-i18n="tgB1"><strong>7-day visit calendar (/visits)</strong> so relatives can spot quiet days and make sure someone drops by.</span>
+              </li>
+              <li>
+                <span class="check-dot" aria-hidden="true">✓</span>
+                <span data-i18n="tgB2"><strong>Friendly Display Names &amp; Synonyms</strong> — map handles to names like “Maarten (zoon)” or “Margreet (zus)” and sync Telegram profile photos locally.</span>
+              </li>
+              <li>
+                <span class="check-dot" aria-hidden="true">✓</span>
+                <span data-i18n="tgB3"><strong>Locked to your private group</strong> — casual family photos and chats are ignored; only explicit commands reach the screen.</span>
+              </li>
+              <li>
+                <span class="check-dot" aria-hidden="true">✓</span>
+                <span data-i18n="tgB4"><strong>Live screen snapshot (/screen)</strong> lets anyone check exactly what is currently showing from anywhere.</span>
+              </li>
+            </ul>
+          </div>
+          <div class="tg-shot-wrap">
+            <img class="tg-shot" src="dichtbij-telegram.jpg" width="1000" height="1992" loading="lazy" decoding="async" alt="Dichtbij private family Telegram group showing /visit, AI-simplified /note approval, and 7-day /visits schedule" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="featTitle">Thoughtfully designed for calm, privacy &amp; accessibility</h2>
+          <p data-i18n="featSub">Every detail is tuned for readability, dignity, and peace of mind.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <h3 data-i18n="f1Title">Glanceable Orientation</h3>
+            <p data-i18n="f1Desc">Unmistakable weekday, part of day (Morning / Afternoon / Evening / Night), date, and clock — with meals rolling over only within the same day.</p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="f2Title">Familiar Faces &amp; Notes</h3>
+            <p data-i18n="f2Desc">Visitor and message avatars are cached locally from Telegram so loved ones immediately recognize who is coming and who wrote.</p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="f3Title">Provider-Agnostic AI</h3>
+            <p data-i18n="f3Desc">Use Google Gemini, OpenAI, 100% private local Ollama (no cloud data leaves home), or built-in offline mock mode with zero API keys.</p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="f4Title">Any Tablet (Even iPad 1) &amp; E-Ink</h3>
+            <p data-i18n="f4Desc">Works on modern iPads/Android tablets (Wake Lock &amp; offline caching), 800×480 e-ink frames, and even 15-year-old tablets (iOS 5+) via the dark-mode /simple view.</p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="f5Title">WCAG 2.2 AAA Accessible</h3>
+            <p data-i18n="f5Desc">≥ 7:1 contrast across Day, Night, E-Ink, and OLED Dark modes, full keyboard navigation, skip links, reduced-motion support, and CSS token skinning.</p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="f6Title">Ultra-Light &amp; Hardened (~90 MB RAM)</h3>
+            <p data-i18n="f6Desc">Runs on Node.js 26 + built-in SQLite in a shell-free distroless (FROM scratch) container using ~90 MB RAM and &lt;1% CPU — free on a Raspberry Pi or ~€2/mo in the cloud (for example fly.io).</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="setup">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="setupTitle">Up and running in 2 minutes</h2>
+          <p data-i18n="setupSub">Test locally on your laptop first, then run 24/7 on a Raspberry Pi or small home server.</p>
+        </div>
+        <div class="grid-2">
+          <article class="card">
+            <h3 data-i18n="qsLocalTitle">Local Quick Start (Node.js 26 LTS+)</h3>
+            <p data-i18n="qsLocalDesc">Works out of the box with built-in SQLite and demo data — no API keys required to try it.</p>
+            <pre><code>git clone https://github.com/maapteh/dichtbij.git
+cd dichtbij
+npm install
+npm run dev</code></pre>
+          </article>
+          <article class="card">
+            <h3 data-i18n="qsDockerTitle">Self-Host with Docker (~90 MB RAM)</h3>
+            <p data-i18n="qsDockerDesc">Shell-free distroless container with rate-limited access tokens; all data stays safely inside <code>./data/</code>.</p>
+            <pre><code>cp .env.example .env
+# Add Telegram &amp; AI settings (optional)
+docker compose up -d --build</code></pre>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div><strong>Dichtbij</strong> — <span data-i18n="footerTag">Open-source (MIT) daily dashboard to stay close to loved ones.</span></div>
+      <div class="footer-links">
+        <a href="https://github.com/maapteh/dichtbij" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/maapteh/dichtbij/blob/main/docs/HARDWARE_GUIDE.md" target="_blank" rel="noopener noreferrer" data-i18n="footerHardware">Hardware Guide</a>
+        <a href="https://github.com/maapteh/dichtbij/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const COPY = {
+      en: {
+        title: 'Dichtbij — Calm Daily Dashboard to Stay Close to Loved Ones',
+        skip: 'Skip to content',
+        brandTag: 'Calm daily dashboard',
+        navHow: 'How it works',
+        navTelegram: 'Telegram & Admin',
+        navFeatures: 'Features',
+        navSetup: 'Get started',
+        langGroup: 'Language',
+        extLabel: 'Opens in new window',
+        nightBtn: '🌙 Night Mode',
+        dayBtn: '☀️ Day Mode',
+        eyebrow: 'Free & Open Source (MIT) · Self-Hosted · Tablet & E-Ink',
+        heroTitle: 'Stay close to a loved one, calmly every day.',
+        heroSub: 'Dichtbij (Dutch for “close by”) is a quiet, self-hostable daily dashboard for tablets and e-ink screens — showing the day, upcoming meals, activities, who is visiting with their photo, and gentle family notes.',
+        ctaGithub: 'View on GitHub',
+        ctaHardware: 'Tablet & E-Ink Guide',
+        shotDay: '☀️ Day Mode',
+        shotNight: '🌙 OLED Night Mode',
+        shotEink: '🖼️ E-Ink Frame',
+        shotM5: '📟 M5Paper',
+        captionDay: 'Family Admin (/admin) with live 800×480 E-Ink & Tablet preview — updates instantly in Day and OLED Night mode.',
+        captionNight: 'OLED Night Mode — pure black background and dark e-ink preview for comfortable evening updates.',
+        captionEink: '7.5" Matte E-Ink Frame — paper-like, zero-glare 800×480 PNG rendered directly by /api/display/eink.png.',
+        captionM5: 'M5Paper (4.7" ESP32 E-Ink) — crisp 960×540 bedside display via /api/display/eink.png?width=960&height=540.',
+        howTitle: 'Simple for family. Reassuring on their screen.',
+        howSub: 'No complicated portals or subscriptions — coordinate in seconds from the tools your family already uses.',
+        step1Title: 'Share from Telegram or /admin',
+        step1Desc: 'Schedule a visit, snap a photo of the weekly menu, add weekly activities, or write a quick family note — from your private family Telegram group or any browser.',
+        step2Title: 'Gentle AI keeps every note calm',
+        step2Desc: 'Optional AI turns casual messages into 1–2 short, reassuring sentences (replacing “tomorrow” with the actual weekday) and reads weekly menu photos — with one-tap approval.',
+        step3Title: 'Always clear on tablet or e-ink',
+        step3Desc: 'Their display updates automatically with huge day/time orientation, familiar visitor photos, same-day meal rollover, bedtime night mode, and offline caching.',
+        tgEyebrow: 'Dual Control · Real Time',
+        tgTitle: 'Coordinate as a whole family in one private Telegram group',
+        tgSub: 'Everyone in the family stays in sync without anyone having to chase schedules. Prefer a browser? The built-in Family Admin (/admin) does everything too — even without Telegram.',
+        tgB1: '<strong>7-day visit calendar (/visits)</strong> so relatives can spot quiet days and make sure someone drops by.',
+        tgB2: '<strong>Friendly Display Names &amp; Synonyms</strong> — map handles to names like “Maarten (zoon)” or “Margreet (zus)” and sync Telegram profile photos locally.',
+        tgB3: '<strong>Locked to your private group</strong> — casual family photos and chats are ignored; only explicit commands reach the screen.',
+        tgB4: '<strong>Live screen snapshot (/screen)</strong> lets anyone check exactly what is currently showing from anywhere.',
+        featTitle: 'Thoughtfully designed for calm, privacy & accessibility',
+        featSub: 'Every detail is tuned for readability, dignity, and peace of mind.',
+        f1Title: 'Glanceable Orientation',
+        f1Desc: 'Unmistakable weekday, part of day (Morning / Afternoon / Evening / Night), date, and clock — with meals rolling over only within the same day.',
+        f2Title: 'Familiar Faces & Notes',
+        f2Desc: 'Visitor and message avatars are cached locally from Telegram so loved ones immediately recognize who is coming and who wrote.',
+        f3Title: 'Provider-Agnostic AI',
+        f3Desc: 'Use Google Gemini, OpenAI, 100% private local Ollama (no cloud data leaves home), or built-in offline mock mode with zero API keys.',
+        f4Title: 'Any Tablet (Even iPad 1) & E-Ink',
+        f4Desc: 'Works on modern iPads/Android tablets (Wake Lock & offline caching), 800×480 e-ink frames, and even 15-year-old tablets (iOS 5+) via the dark-mode /simple view.',
+        f5Title: 'WCAG 2.2 AAA Accessible',
+        f5Desc: '≥ 7:1 contrast across Day, Night, E-Ink, and OLED Dark modes, full keyboard navigation, skip links, reduced-motion support, and CSS token skinning.',
+        f6Title: 'Ultra-Light & Hardened (~90 MB RAM)',
+        f6Desc: 'Runs on Node.js 26 + built-in SQLite in a shell-free distroless (FROM scratch) container using ~90 MB RAM and <1% CPU — free on a Raspberry Pi or ~€2/mo in the cloud.',
+        setupTitle: 'Up and running in 2 minutes',
+        setupSub: 'Test locally on your laptop first, then run 24/7 on a Raspberry Pi or small home server.',
+        qsLocalTitle: 'Local Quick Start (Node.js 26 LTS+)',
+        qsLocalDesc: 'Works out of the box with built-in SQLite and demo data — no API keys required to try it.',
+        qsDockerTitle: 'Self-Host with Docker (~90 MB RAM)',
+        qsDockerDesc: 'Shell-free distroless container with rate-limited access tokens; all data stays safely inside <code>./data/</code>.',
+        footerTag: 'Open-source (MIT) daily dashboard to stay close to loved ones.',
+        footerHardware: 'Hardware Guide',
+      },
+      nl: {
+        title: 'Dichtbij — Rustig dagelijks dashboard om dicht bij je dierbare te blijven',
+        skip: 'Ga direct naar inhoud',
+        brandTag: 'Rustig dagelijks dashboard',
+        navHow: 'Zo werkt het',
+        navTelegram: 'Telegram & Admin',
+        navFeatures: 'Functies',
+        navSetup: 'Aan de slag',
+        langGroup: 'Taal',
+        extLabel: 'Opent in nieuw venster',
+        nightBtn: '🌙 Nachtmodus',
+        dayBtn: '☀️ Dagmodus',
+        eyebrow: 'Gratis & Open Source (MIT) · Zelf te hosten · Tablet & E-Ink',
+        heroTitle: 'Blijf dichtbij, met rust en overzicht op elke dag.',
+        heroSub: 'Dichtbij is een rustig, zelf te hosten dagelijks dashboard voor tablets en e-ink schermen — met dag & tijd, maaltijden, activiteiten, wie er op bezoek komt met foto, en warme familieberichten.',
+        ctaGithub: 'Bekijk op GitHub',
+        ctaHardware: 'Tablet & E-Ink gids',
+        shotDay: '☀️ Dagmodus',
+        shotNight: '🌙 OLED Nachtmodus',
+        shotEink: '🖼️ E-Ink Lijst',
+        shotM5: '📟 M5Paper',
+        captionDay: 'Familie-admin (/admin) met live 800×480 E-Ink & Tablet voorbeeld — werkt direct bij in Dag- en OLED Nachtmodus.',
+        captionNight: 'OLED Nachtmodus — diepzwart scherm en donker e-ink voorbeeld voor rustig bijwerken in de avond.',
+        captionEink: '7,5" Matte E-Ink Lijst — papierachtig en zonder reflectie, rechtstreeks gerenderd via /api/display/eink.png.',
+        captionM5: 'M5Paper (4,7" ESP32 E-Ink) — haarscherp 960×540 scherm voor op het nachtkastje via /api/display/eink.png?width=960&height=540.',
+        howTitle: 'Makkelijk voor de familie. Geruststellend op het scherm.',
+        howSub: 'Geen ingewikkelde accounts of abonnementen — stem in seconden af vanuit de tools die je familie al gebruikt.',
+        step1Title: 'Deel via Telegram of /admin',
+        step1Desc: 'Plan een bezoek, maak een foto van het weekmenu, voeg vaste activiteiten toe of schrijf een kort bericht — vanuit jullie privé-familiegroep op Telegram of elke browser.',
+        step2Title: 'Zachte AI houdt elk bericht rustig',
+        step2Desc: 'Optionele AI herschrijft gewone berichten naar 1–2 korte, geruststellende zinnen (en vervangt “morgen” door de echte weekdag) en leest weekmenu-foto’s uit — met één tik goedkeuren.',
+        step3Title: 'Altijd helder op tablet of e-ink',
+        step3Desc: 'Het scherm werkt automatisch bij met grote dag- en tijdsaanduiding, herkenbare bezoekersfoto’s, automatische maaltijdwissel binnen dezelfde dag, nachtmodus en offline cache.',
+        tgEyebrow: 'Dubbele bediening · Direct synchroon',
+        tgTitle: 'Stem als hele familie af in één privé Telegram-groep',
+        tgSub: 'Iedereen ziet in één oogopslag wanneer er iemand langskomt. Liever via de browser? De ingebouwde Familie-admin (/admin) kan alles ook — zelfs helemaal zonder Telegram.',
+        tgB1: '<strong>7-dagen bezoekoverzicht (/visits)</strong> zodat familie rustige dagen ziet en iedereen goed verdeeld langskomt.',
+        tgB2: '<strong>Herkenbare namen &amp; synoniemen</strong> — koppel gebruikersnamen aan namen zoals “Maarten (zoon)” of “Margreet (zus)” en gebruik automatisch de lokale Telegram-profielfoto.',
+        tgB3: '<strong>Afgeschermd voor jullie privé-groep</strong> — gewone familiefoto’s en praatjes worden genegeerd; alleen gerichte commando’s komen op het scherm.',
+        tgB4: '<strong>Live schermafdruk (/screen)</strong> laat iedereen op afstand precies zien wat er op dat moment op het scherm staat.',
+        featTitle: 'Met zorg ontworpen voor rust, privacy & toegankelijkheid',
+        featSub: 'Elk detail is afgestemd op leesbaarheid, waardigheid en gemoedsrust.',
+        f1Title: 'In één oogopslag overzicht',
+        f1Desc: 'Grote weekdag, dagdeel (Ochtend / Middag / Avond / Nacht), datum en klok — maaltijden schuiven alleen door als er diezelfde dag nog een maaltijd volgt.',
+        f2Title: 'Herkenbare gezichten & berichten',
+        f2Desc: 'Profielfoto’s van bezoekers en afzenders worden lokaal uit Telegram gecached zodat direct duidelijk is wie er komt of schrijft.',
+        f3Title: 'Vrije AI-keuze',
+        f3Desc: 'Werkt met Google Gemini, OpenAI, 100% privé lokale Ollama (geen data de deur uit), of ingebouwde offline testmodus zonder API-sleutels.',
+        f4Title: 'Elke tablet (zelfs iPad 1) & E-Ink',
+        f4Desc: 'Werkt op moderne iPads/Android-tablets (Wake Lock & offline cache), 800×480 e-ink lijsten én zelfs 15 jaar oude tablets (iOS 5+) via de donkere /simple weergave.',
+        f5Title: 'WCAG 2.2 AAA toegankelijk',
+        f5Desc: '≥ 7:1 contrast in Dag-, Nacht-, E-Ink- en OLED-modus, volledige toetsenbordbediening, skip-links, reduced-motion en eigen kleurthema’s via CSS-tokens.',
+        f6Title: 'Superlicht & gehard (~90 MB RAM)',
+        f6Desc: 'Draait op Node.js 26 + ingebouwde SQLite in een shell-vrije distroless (FROM scratch) container op ~90 MB RAM en <1% CPU — gratis op een Raspberry Pi of ~€2/mnd in de cloud.',
+        setupTitle: 'Binnen 2 minuten aan de slag',
+        setupSub: 'Probeer het eerst lokaal op je laptop en draai daarna 24/7 op een Raspberry Pi of kleine thuisserver.',
+        qsLocalTitle: 'Lokaal testen (Node.js 26 LTS+)',
+        qsLocalDesc: 'Werkt direct met ingebouwde SQLite en demogegevens — geen API-sleutels nodig om te proberen.',
+        qsDockerTitle: 'Zelf hosten met Docker (~90 MB RAM)',
+        qsDockerDesc: 'Shell-vrije distroless container met rate-limited toegangstokens; alle gegevens blijven veilig in <code>./data/</code>.',
+        footerTag: 'Open-source (MIT) dagelijks dashboard om dicht bij je dierbare te blijven.',
+        footerHardware: 'Hardwaregids',
+      },
+    };
+
+    const LANG_KEY = 'dichtbij_docs_lang_v1';
+    const THEME_KEY = 'dichtbij_docs_night_v1';
+    let currentLang = 'en';
+    let isNight = false;
+    let shotMode = 'day';
+
+    try {
+      const qsLang = new URLSearchParams(window.location.search).get('lang');
+      const savedLang = localStorage.getItem(LANG_KEY);
+      if (qsLang === 'nl' || qsLang === 'en') {
+        currentLang = qsLang;
+      } else if (savedLang === 'nl' || savedLang === 'en') {
+        currentLang = savedLang;
+      } else if (navigator.language && navigator.language.toLowerCase().startsWith('nl')) {
+        currentLang = 'nl';
+      }
+      isNight = localStorage.getItem(THEME_KEY) === '1';
+      shotMode = isNight ? 'night' : 'day';
+    } catch {}
+
+    function applyCopy() {
+      const t = COPY[currentLang];
+      document.documentElement.lang = currentLang;
+      document.title = t.title;
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (!key || !(key in t)) return;
+        if (key.startsWith('tgB') || key === 'qsDockerDesc') {
+          el.innerHTML = t[key];
+        } else {
+          el.textContent = t[key];
+        }
+      });
+      document.querySelectorAll('[data-ext-label]').forEach((el) => {
+        el.setAttribute('aria-label', t.extLabel);
+      });
+      const langGroup = document.getElementById('lang-group');
+      if (langGroup) langGroup.setAttribute('aria-label', t.langGroup);
+
+      const btnNl = document.getElementById('btn-nl');
+      const btnEn = document.getElementById('btn-en');
+      const nlActive = currentLang === 'nl';
+      btnNl.classList.toggle('is-active', nlActive);
+      btnNl.setAttribute('aria-pressed', nlActive ? 'true' : 'false');
+      if (nlActive) btnNl.setAttribute('aria-current', 'page');
+      else btnNl.removeAttribute('aria-current');
+
+      btnEn.classList.toggle('is-active', !nlActive);
+      btnEn.setAttribute('aria-pressed', !nlActive ? 'true' : 'false');
+      if (!nlActive) btnEn.setAttribute('aria-current', 'page');
+      else btnEn.removeAttribute('aria-current');
+
+      const themeBtn = document.getElementById('theme-toggle');
+      themeBtn.textContent = isNight ? t.dayBtn : t.nightBtn;
+      themeBtn.setAttribute('aria-pressed', isNight ? 'true' : 'false');
+
+      const cap = document.getElementById('shot-caption');
+      if (shotMode === 'night') cap.textContent = t.captionNight;
+      else if (shotMode === 'eink') cap.textContent = t.captionEink;
+      else if (shotMode === 'm5') cap.textContent = t.captionM5;
+      else cap.textContent = t.captionDay;
+    }
+
+    function setLang(lang) {
+      currentLang = lang === 'nl' ? 'nl' : 'en';
+      try { localStorage.setItem(LANG_KEY, currentLang); } catch {}
+      applyCopy();
+    }
+
+    function setShotMode(mode) {
+      shotMode = mode === 'night' || mode === 'eink' || mode === 'm5' ? mode : 'day';
+      const img = document.getElementById('hero-shot');
+      if (shotMode === 'eink') {
+        img.src = 'dichtbij-eink-frame.png';
+        img.width = 1040;
+        img.height = 700;
+      } else if (shotMode === 'm5') {
+        img.src = 'dichtbij-m5paper-frame.png';
+        img.width = 1180;
+        img.height = 720;
+      } else {
+        img.src = shotMode === 'night' ? 'dichtbij-preview-night.jpg' : 'dichtbij-preview-day.jpg';
+        img.width = 1600;
+        img.height = 780;
+      }
+      document.getElementById('shot-day').setAttribute('aria-pressed', shotMode === 'day' ? 'true' : 'false');
+      document.getElementById('shot-night').setAttribute('aria-pressed', shotMode === 'night' ? 'true' : 'false');
+      document.getElementById('shot-eink').setAttribute('aria-pressed', shotMode === 'eink' ? 'true' : 'false');
+      document.getElementById('shot-m5').setAttribute('aria-pressed', shotMode === 'm5' ? 'true' : 'false');
+      applyCopy();
+    }
+
+    function toggleTheme() {
+      isNight = !isNight;
+      try { localStorage.setItem(THEME_KEY, isNight ? '1' : '0'); } catch {}
+      document.body.classList.toggle('dark-mode', isNight);
+      setShotMode(isNight ? 'night' : 'day');
+    }
+
+    document.body.classList.toggle('dark-mode', isNight);
+    setShotMode(shotMode);
+  </script>
+</body>
+</html>
