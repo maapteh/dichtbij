@@ -1,0 +1,70 @@
+import type { DisplayTranslations } from '../../types.js';
+
+export const nlDisplay: DisplayTranslations = {
+  locale: 'nl-NL',
+  partsOfDay: {
+    morning: 'Ochtend',
+    afternoon: 'Middag',
+    evening: 'Avond',
+    night: 'Nacht',
+  },
+  greetings: {
+    morning: 'Goedemorgen',
+    afternoon: 'Goedemiddag',
+    evening: 'Goedenavond',
+    night: 'Slaap lekker',
+  },
+  sections: {
+    mealsTitle: 'Avondeten',
+    activitiesTitle: 'Activiteiten',
+    visitsTitle: 'Bezoek',
+    messagesTitle: 'Bericht van familie',
+  },
+  meals: {
+    breakfast: 'Ontbijt',
+    lunch: 'Lunch',
+    dinner: 'Avondeten',
+    snack: 'Tussendoor',
+    nextBadge: 'Straks',
+    tonightBadge: 'Vanavond',
+    nowBadge: 'Nu',
+    tomorrowBadge: 'Morgen',
+    todayAt: 'Vandaag om',
+    tomorrowAt: 'Morgen om',
+    empty: 'Het avondeten is nog niet ingevuld.',
+  },
+  visits: {
+    emptyToday: 'Vandaag is er geen bezoek gepland.',
+    nextVisitPrefix: 'Volgend bezoek:',
+    todayAt: 'Vandaag om',
+    tomorrowAt: 'Morgen om',
+    withNote: '—',
+  },
+  messages: {
+    fromPrefix: 'Liefs,',
+    empty: 'We denken aan je!',
+  },
+  status: {
+    offlineBanner: 'Even geen internet — de gegevens van vandaag blijven zichtbaar.',
+    updatedAt: 'Bijgewerkt om',
+  },
+  weekdays: ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'],
+  months: [
+    'januari',
+    'februari',
+    'maart',
+    'april',
+    'mei',
+    'juni',
+    'juli',
+    'augustus',
+    'september',
+    'oktober',
+    'november',
+    'december',
+  ],
+  relative: {
+    today: 'Vandaag',
+    tomorrow: 'Morgen',
+  },
+};

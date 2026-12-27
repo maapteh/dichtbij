@@ -1,0 +1,20 @@
+# Dichtbij
+
+> Free, open-source (MIT), self-hostable daily orientation dashboard for tablets and e-ink screens — designed to bring calm, clarity, and family warmth to a loved one, controlled via a private Telegram group and a WCAG 2.2 AAA web admin panel.
+
+Dichtbij ("close by" in Dutch) runs on Node.js 26 LTS with built-in SQLite inside a shell-free distroless (`FROM scratch`) Docker container (~90 MB RAM, <1% CPU). It supports Dutch (`nl`) and English (`en`), modern tablets, 800×480 e-ink displays, and legacy tablets (even 2010 iPad 1 / iOS 5 via `/simple`).
+
+## Key Capabilities
+
+- **Calm Daily Screen**: Large weekday, part of day, date, clock, same-day meal rollover, scheduled visits with cached local avatars, activities, and gentle family notes.
+- **Dual Family Control**: Private family Telegram group bot (`/visit`, `/visits`, `/note`, `/menu`, `/activity`, `/screen`, `/clear`) plus a built-in Family Admin web app (`/admin`).
+- **Provider-Agnostic AI**: Optional Google Gemini, OpenAI, 100% local Ollama, or built-in offline mock mode for gentle message simplification and weekly menu photo OCR.
+- **Accessibility & Hardening**: WCAG 2.2 AAA contrast (≥ 7:1), keyboard navigation, tokenized CSS skinning, rate-limited access tokens, and distroless container packaging.
+
+## Documentation & Links
+
+- [Project Homepage](https://maapteh.github.io/dichtbij/): Bilingual (EN/NL) overview and screenshots.
+- [GitHub Repository](https://github.com/maapteh/dichtbij): Full source code, Docker & Fly.io configs, and setup guide.
+- [README](https://github.com/maapteh/dichtbij/blob/main/README.md): Quick start, Telegram bot commands, and self-hosting instructions.
+- [Hardware Guide](https://github.com/maapteh/dichtbij/blob/main/docs/HARDWARE_GUIDE.md): Tablet kiosk setup (iPad/Android) and e-ink display integration.
+- [MIT License](https://github.com/maapteh/dichtbij/blob/main/LICENSE): Open-source license.
