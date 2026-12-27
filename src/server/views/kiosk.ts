@@ -4,6 +4,7 @@ import { escapeHtml } from './admin/sections.js';
 export function renderKioskPage(
   initialData: DashboardViewModel,
   themeOverride: 'auto' | 'day' | 'night' | 'eink' | 'eink-dark' = 'auto',
+  manifestHref = '/manifest.webmanifest?mode=kiosk',
 ): string {
   const initialJson = JSON.stringify(initialData).replaceAll('<', '\\u003c');
   let initialTheme = themeOverride;
@@ -24,6 +25,7 @@ export function renderKioskPage(
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="${escapeHtml(manifestHref)}" />
   <title>${escapeHtml(initialData.recipientName)} - Dashboard</title>
   <style>
     :root {

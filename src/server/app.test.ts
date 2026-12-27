@@ -230,11 +230,39 @@ test('HTTP server serves kiosk HTML, admin panel, dashboard JSON, and e-ink PNG'
     const health = (await healthRes.json()) as Record<string, unknown>;
     assert.deepEqual(health, { ok: true });
 
-    // Brand favicons & apple-touch-icon
+    // Brand favicons, PWA icons, & web app manifests
     const svgIconRes = await fetch(`${base}/favicon.svg`);
     assert.equal(svgIconRes.status, 200);
     assert.ok((svgIconRes.headers.get('content-type') ?? '').includes('image/svg+xml'));
     assert.ok((await svgIconRes.text()).startsWith('<svg'));
+
+    const icon192Res = await fetch(`${base}/icon-192.png`);
+    assert.equal(icon192Res.status, 200);
+    assert.equal(icon192Res.headers.get('content-type'), 'image/png');
+
+    const icon512Res = await fetch(`${base}/icon-512.png`);
+    assert.equal(icon512Res.status, 200);
+    assert.equal(icon512Res.headers.get('content-type'), 'image/png');
+
+    const kioskManifestRes = await fetch(`${base}/manifest.webmanifest?mode=kiosk`);
+    assert.equal(kioskManifestRes.status, 200);
+    const kioskManifest = (await kioskManifestRes.json()) as {
+      display: string;
+      start_url: string;
+      icons: Array<{ sizes: string }>;
+    };
+    assert.equal(kioskManifest.display, 'fullscreen');
+    assert.equal(kioskManifest.start_url, '/');
+    assert.equal(kioskManifest.icons.length, 2);
+
+    const adminManifestRes = await fetch(`${base}/manifest.webmanifest?mode=admin`);
+    assert.equal(adminManifestRes.status, 200);
+    const adminManifest = (await adminManifestRes.json()) as {
+      display: string;
+      start_url: string;
+    };
+    assert.equal(adminManifest.display, 'standalone');
+    assert.equal(adminManifest.start_url, '/admin');
 
     const pngIconRes = await fetch(`${base}/apple-touch-icon.png`);
     assert.equal(pngIconRes.status, 200);

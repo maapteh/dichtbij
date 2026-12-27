@@ -184,7 +184,7 @@ export function renderAdminClientScript(ui: AdminUiStrings, displayToken: string
       }
       const linkKiosk = document.getElementById('link-kiosk');
       const linkEinkPng = document.getElementById('link-eink-png');
-      if (linkKiosk) linkKiosk.href = withDisplayKey(isNightPreview ? '/?theme=night' : '/?theme=day');
+      if (linkKiosk) linkKiosk.href = withDisplayKey('/');
       if (linkEinkPng) linkEinkPng.href = withDisplayKey(isNightPreview ? '/api/display/eink.png?theme=dark' : '/api/display/eink.png?theme=light');
       if (reload) reloadPreviews();
     }

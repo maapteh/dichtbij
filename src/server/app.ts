@@ -115,6 +115,83 @@ export function createServerApp(deps: {
     res.send(getFaviconPng(180));
   });
 
+  app.get('/icon-192.png', (_req, res) => {
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=604800');
+    res.send(getFaviconPng(192));
+  });
+
+  app.get('/icon-512.png', (_req, res) => {
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=604800');
+    res.send(getFaviconPng(512));
+  });
+
+  // Web App Manifest for Android / iOS "Add to Home Screen" (supports both kiosk & /admin)
+  app.get('/manifest.webmanifest', (req, res) => {
+    if (redirectHttpToHttps(req, res)) return;
+    const isAdmin = req.query.mode === 'admin';
+
+    if (isAdmin && config.adminToken) {
+      const limit = authRateLimiter.check(req);
+      if (limit.blocked) {
+        res.setHeader('Retry-After', String(limit.retryAfterSec));
+        res.status(429).send('Too many failed attempts. Please wait and try again.');
+        return;
+      }
+      const provided = String(req.query.token ?? '');
+      if (!safeTokenEqual(provided, config.adminToken)) {
+        authRateLimiter.recordFailure(req);
+        res.status(401).send('Unauthorized.');
+        return;
+      }
+      authRateLimiter.clear(req);
+    } else if (!isAdmin && config.displayToken) {
+      const limit = authRateLimiter.check(req);
+      if (limit.blocked) {
+        res.setHeader('Retry-After', String(limit.retryAfterSec));
+        res.status(429).send('Too many failed attempts. Please wait and try again.');
+        return;
+      }
+      if (!isDisplayRequestAuthorized(req, config)) {
+        authRateLimiter.recordFailure(req);
+        res.status(401).send('Unauthorized.');
+        return;
+      }
+      authRateLimiter.clear(req);
+    }
+
+    let startUrl = '/';
+    if (isAdmin) {
+      startUrl = config.adminToken
+        ? `/admin?token=${encodeURIComponent(config.adminToken)}`
+        : '/admin';
+    } else if (config.displayToken) {
+      startUrl = `/?k=${encodeURIComponent(config.displayToken)}`;
+    }
+
+    const recipientName = resolveRecipientName(db, config);
+    const manifest = {
+      name: isAdmin ? `Dichtbij — ${recipientName}` : `Dichtbij · ${recipientName}`,
+      short_name: 'Dichtbij',
+      start_url: startUrl,
+      scope: '/',
+      display: isAdmin ? 'standalone' : 'fullscreen',
+      orientation: 'any',
+      background_color: isAdmin ? '#F6F8FA' : '#000000',
+      theme_color: isAdmin ? '#00ADE6' : '#005B82',
+      icons: [
+        { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+        { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+      ],
+    };
+
+    res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.json(manifest);
+  });
+
   // Dementia-friendly tablet/screen kiosk dashboard
   app.get('/', (req, res) => {
     if (redirectHttpToHttps(req, res)) return;
@@ -143,10 +220,13 @@ export function createServerApp(deps: {
       rawTheme === 'auto'
         ? rawTheme
         : vm.displayTheme;
+    const manifestHref = config.displayToken
+      ? `/manifest.webmanifest?mode=kiosk&k=${encodeURIComponent(config.displayToken)}`
+      : '/manifest.webmanifest?mode=kiosk';
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-    res.send(renderKioskPage(vm, theme));
+    res.send(renderKioskPage(vm, theme, manifestHref));
   });
 
   /**
@@ -321,10 +401,20 @@ img { display: block; margin: 0 auto; max-width: 100%; max-height: 100%; width: 
     if (skinParam === 'warm' || skinParam === 'calm' || skinParam === 'default') {
       adminSkin = skinParam;
     }
+    const manifestHref = config.adminToken
+      ? `/manifest.webmanifest?mode=admin&token=${encodeURIComponent(config.adminToken)}`
+      : '/manifest.webmanifest?mode=admin';
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-    res.send(renderAdminPage(vm, config, { aiProvider: ai.name, telegramEnabled, adminSkin }));
+    res.send(
+      renderAdminPage(vm, config, {
+        aiProvider: ai.name,
+        telegramEnabled,
+        adminSkin,
+        manifestHref,
+      }),
+    );
   });
 
   return app;

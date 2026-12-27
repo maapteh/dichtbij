@@ -25,10 +25,16 @@ export function normalizeAdminSkin(value: string | null | undefined): AdminSkin 
 export function renderAdminPage(
   vm: DashboardViewModel,
   config: AppConfig,
-  meta: { aiProvider: string; telegramEnabled: boolean; adminSkin?: AdminSkin },
+  meta: {
+    aiProvider: string;
+    telegramEnabled: boolean;
+    adminSkin?: AdminSkin;
+    manifestHref?: string;
+  },
 ): string {
   const ui = getAdminTranslations(vm.language, vm.recipientName);
   const adminSkin: AdminSkin = normalizeAdminSkin(meta.adminSkin);
+  const manifestHref = meta.manifestHref ?? '/manifest.webmanifest?mode=admin';
   let themeColor = '#00ADE6';
   if (adminSkin === 'warm') themeColor = '#FF6E14';
   else if (adminSkin === 'calm') themeColor = '#1B4D3E';
@@ -42,10 +48,12 @@ export function renderAdminPage(
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <meta name="theme-color" content="${themeColor}" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="${escapeHtml(manifestHref)}" />
   <title>${escapeHtml(ui.meta.pageTitle)}</title>
   <style>${getAdminStyles()}</style>
 </head>
