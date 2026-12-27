@@ -1,0 +1,45 @@
+# Safe, supply-chain-hardened Dependabot configuration
+# - Cooldown delays routine updates (10–21 days) to protect against freshly compromised packages
+# - GitHub Dependabot security updates (CVEs / critical vulnerabilities) automatically bypass cooldown
+# - Groups minor/patch updates to reduce PR noise while keeping major bumps separate for review
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "Europe/Amsterdam"
+    cooldown:
+      default-days: 10
+      semver-patch-days: 10
+      semver-minor-days: 14
+      semver-major-days: 21
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      production-minor-patch:
+        dependency-type: "production"
+        update-types:
+          - "minor"
+          - "patch"
+      development-minor-patch:
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "Europe/Amsterdam"
+    cooldown:
+      default-days: 10
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(docker)"
