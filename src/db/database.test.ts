@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MamaDatabase } from '../src/db/database.js';
-import { seedDemoData } from '../src/db/seed.js';
+import { MamaDatabase } from './database.js';
+import { seedDemoData } from './seed.js';
 
 test('MamaDatabase CRUD for meals, visits, messages, and settings', () => {
   const db = new MamaDatabase(':memory:');

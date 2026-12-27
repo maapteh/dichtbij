@@ -53,9 +53,9 @@ export function createServerApp(deps: {
       'Content-Security-Policy',
       "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'",
     );
-    
+
     const forwardedProto = req.header('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
-    
+
     if (forwardedProto === 'https' || req.secure) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     }

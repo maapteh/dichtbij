@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import test from 'node:test';
-import { MockAIProvider } from '../src/ai/providers/mock.js';
-import { loadConfig } from '../src/config.js';
-import { MamaDatabase } from '../src/db/database.js';
-import { seedDemoData } from '../src/db/seed.js';
-import { renderEinkPng } from '../src/display/einkPng.js';
-import { renderEinkSvg } from '../src/display/einkSvg.js';
-import { buildDashboardViewModel } from '../src/display/viewModel.js';
-import { createServerApp } from '../src/server/app.js';
+import { MockAIProvider } from '../ai/providers/mock.js';
+import { loadConfig } from '../config.js';
+import { MamaDatabase } from '../db/database.js';
+import { seedDemoData } from '../db/seed.js';
+import { renderEinkPng } from '../display/einkPng.js';
+import { renderEinkSvg } from '../display/einkSvg.js';
+import { buildDashboardViewModel } from '../display/viewModel.js';
+import { createServerApp } from './app.js';
 
 test('Dashboard viewModel, e-ink SVG, and e-ink PNG render cleanly', () => {
   const config = loadConfig({

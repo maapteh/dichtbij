@@ -6,13 +6,13 @@ import {
   loadAvatarDataUri,
   resolveAvatarForPerson,
   resolvePersonByName,
-} from '../src/bot/avatars.js';
+} from './avatars.js';
 import {
   getBotCommands,
   isAuthorizedTelegramContext,
   resolveTelegramSenderName,
   shouldProcessMenuPhoto,
-} from '../src/bot/telegram.js';
+} from './telegram.js';
 
 test('isAuthorizedTelegramContext fails closed when unconfigured', () => {
   const cfg = { botToken: 'x', allowedUserIds: [], familyChatId: null };

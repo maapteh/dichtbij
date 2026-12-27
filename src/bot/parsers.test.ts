@@ -5,7 +5,7 @@ import {
   parseFriendlyDate,
   parseFriendlyTime,
   parseVisitCommandArgs,
-} from '../src/bot/parsers.js';
+} from './parsers.js';
 
 test('parseFriendlyDate handles NL/EN relative days, weekdays, and ISO dates', () => {
   // 2026-12-22 is a Tuesday

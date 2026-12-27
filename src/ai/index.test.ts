@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { simplifyMessageResilient, type AIProvider } from '../src/ai/index.js';
-import { MockAIProvider } from '../src/ai/providers/mock.js';
-import { extractJsonFromText } from '../src/ai/types.js';
+import { simplifyMessageResilient, type AIProvider } from './index.js';
+import { MockAIProvider } from './providers/mock.js';
+import { extractJsonFromText } from './types.js';
 
 test('MockAIProvider simplifies messages and names tomorrow weekday explicitly', async () => {
   const ai = new MockAIProvider();
