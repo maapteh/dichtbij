@@ -418,9 +418,15 @@ export function renderSettingsView(
           </div>
         </div>
 
+        <div class="actions">
+          <button type="button" onclick="saveSettings()">${escapeHtml(ui.settings.saveSettings)}</button>
+        </div>
+        <div id="settings-status" class="status-msg" role="status"></div>
+
         <hr class="sub-divider" />
 
-        <details class="beta-section">
+
+        <details class="beta-section" style="margin-top:12px;">
           <summary class="beta-summary">
             <svg class="beta-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
             <span class="beta-summary-text">
@@ -435,55 +441,22 @@ export function renderSettingsView(
           <p class="muted" style="margin:10px 0 12px;">${escapeHtml(ui.settings.videoCallDesc)}</p>
           <div>
             <label for="setting-video-enabled">${escapeHtml(ui.settings.videoCallEnabledLabel)}</label>
-            <select id="setting-video-enabled" onchange="toggleVideoCallActions(this.value === 'true')">
+            <select id="setting-video-enabled" onchange="saveVideoCallSetting(this.value === 'true')">
               <option value="false" ${!vm.videoCall.enabled ? 'selected' : ''}>${escapeHtml(ui.settings.videoCallOff)}</option>
               <option value="true" ${vm.videoCall.enabled ? 'selected' : ''}>${escapeHtml(ui.settings.videoCallOn)}</option>
             </select>
           </div>
-          
-          ${
-            vm.videoCall.enabled
-              ? `<div id="video-call-actions" class="actions" style="margin-top:10px;">
-                  <button type="button" class="secondary icon-btn" onclick="startVideoCall()">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
-                    <span>${escapeHtml(ui.settings.startCallBtn)}</span>
-                  </button>
-                  <button type="button" class="secondary icon-btn" onclick="endVideoCall()">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
-                    <span>${escapeHtml(ui.settings.endCallBtn)}</span>
-                  </button>
-                </div>`
-              : ''
-          }
-        </details>
-        <hr class="sub-divider" />
-        <div class="actions">
-          <button type="button" onclick="saveSettings()">${escapeHtml(ui.settings.saveSettings)}</button>
-        </div>
-        <div id="settings-status" class="status-msg" role="status"></div>
-
-        <hr class="sub-divider" />
-
-        <details class="beta-section" ontoggle="if(this.open) loadTabletQr()">
-          <summary class="beta-summary">
-            <svg class="beta-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v3h-3"/><path d="M14 20h6"/></svg>
-            <span class="beta-summary-text">
-              <span class="beta-summary-title">${escapeHtml(ui.settings.tabletQrTitle)}</span>
-              <span class="beta-summary-sub">${escapeHtml(ui.settings.tabletQrSummary)}</span>
-            </span>
-            <svg class="beta-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-          </summary>
-          <p class="muted" style="margin:10px 0 14px;">${escapeHtml(ui.settings.tabletQrDesc)}</p>
-          <div class="qr-wrap">
-            <div class="qr-card">
-              <img id="tablet-qr-img" class="qr-img" width="220" height="220" alt="${escapeHtml(ui.settings.tabletQrTitle)}" />
-            </div>
-            <button type="button" class="secondary icon-btn" onclick="copyTabletLink()">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              <span>${escapeHtml(ui.settings.tabletQrCopyBtn)}</span>
+          <div id="video-call-actions" class="actions ${vm.videoCall.enabled ? '' : 'hidden'}" style="margin-top:10px;">
+            <button type="button" class="secondary icon-btn" onclick="startVideoCall()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+              <span>${escapeHtml(ui.settings.startCallBtn)}</span>
             </button>
-            <div id="tablet-qr-status" class="status-msg" role="status"></div>
+            <button type="button" class="secondary icon-btn" onclick="endVideoCall()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
+              <span>${escapeHtml(ui.settings.endCallBtn)}</span>
+            </button>
           </div>
+          <div id="video-call-status" class="status-msg" role="status"></div>
         </details>
 
         <details class="beta-section" style="margin-top:12px;">
@@ -517,6 +490,28 @@ export function renderSettingsView(
           </div>
           <div id="alias-status" class="status-msg" role="status"></div>
           <div id="alias-items" class="item-list"></div>
+        </details>
+
+        <details class="beta-section" ontoggle="if(this.open) loadTabletQr()" style="margin-top:12px;">
+          <summary class="beta-summary">
+            <svg class="beta-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v3h-3"/><path d="M14 20h6"/></svg>
+            <span class="beta-summary-text">
+              <span class="beta-summary-title">${escapeHtml(ui.settings.tabletQrTitle)}</span>
+              <span class="beta-summary-sub">${escapeHtml(ui.settings.tabletQrSummary)}</span>
+            </span>
+            <svg class="beta-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <p class="muted" style="margin:10px 0 14px;">${escapeHtml(ui.settings.tabletQrDesc)}</p>
+          <div class="qr-wrap">
+            <div class="qr-card">
+              <img id="tablet-qr-img" class="qr-img" width="220" height="220" alt="${escapeHtml(ui.settings.tabletQrTitle)}" />
+            </div>
+            <button type="button" class="secondary icon-btn" onclick="copyTabletLink()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>${escapeHtml(ui.settings.tabletQrCopyBtn)}</span>
+            </button>
+            <div id="tablet-qr-status" class="status-msg" role="status"></div>
+          </div>
         </details>
       </div>`;
 }

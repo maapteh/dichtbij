@@ -666,9 +666,21 @@ export function renderAdminClientScript(ui: AdminUiStrings, displayToken: string
       el.textContent = UI.settings.refreshHints[String(val)] || UI.settings.refreshHints['60'] || '';
     }
 
-    function toggleVideoCallActions(enabled) {
+    async function saveVideoCallSetting(enabled) {
       const actions = document.getElementById('video-call-actions');
+      const select = document.getElementById('setting-video-enabled');
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: apiHeaders(),
+        body: JSON.stringify({ videoCallEnabled: enabled }),
+      });
+      if (!res.ok) {
+        if (select) select.value = enabled ? 'false' : 'true';
+        setStatus('video-call-status', await extractErrorText(res), true);
+        return;
+      }
       if (actions) actions.classList.toggle('hidden', !enabled);
+      setStatus('video-call-status', '', false);
     }
 
     let tabletQrLoaded = false;
@@ -705,19 +717,19 @@ export function renderAdminClientScript(ui: AdminUiStrings, displayToken: string
         body: JSON.stringify({ callerName }),
       });
       if (!res.ok) {
-        setStatus('settings-status', await extractErrorText(res), true);
+        setStatus('video-call-status', await extractErrorText(res), true);
         return;
       }
       const data = await res.json();
       if (data.call && data.call.roomUrl) {
         window.open(data.call.roomUrl, '_blank', 'noopener,noreferrer');
       }
-      setStatus('settings-status', '📞 ' + (data.call ? data.call.roomUrl : ''), false);
+      setStatus('video-call-status', data.call ? data.call.roomUrl : '', false);
     }
 
     async function endVideoCall() {
       await fetch('/api/call/end', { method: 'POST', headers: apiHeaders() });
-      setStatus('settings-status', '🔴', false);
+      setStatus('video-call-status', UI.settings.endCallBtn, false);
     }
 
     async function saveSettings() {
@@ -730,7 +742,6 @@ export function renderAdminClientScript(ui: AdminUiStrings, displayToken: string
       const refreshIntervalSec = Number.isInteger(rawRefresh) ? rawRefresh : 60;
       const nightStartHour = Number(document.getElementById('setting-night-start').value);
       const nightEndHour = Number(document.getElementById('setting-night-end').value);
-      const videoCallEnabled = document.getElementById('setting-video-enabled').value === 'true';
       const res = await fetch('/api/settings', {
         method: 'PUT',
         headers: apiHeaders(),
@@ -742,7 +753,6 @@ export function renderAdminClientScript(ui: AdminUiStrings, displayToken: string
           refreshIntervalSec,
           nightStartHour,
           nightEndHour,
-          videoCallEnabled,
         }),
       });
       if (!res.ok) {
