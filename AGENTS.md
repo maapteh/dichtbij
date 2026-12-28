@@ -25,6 +25,7 @@ Engineering, design, and security principles for **Dichtbij** (open-source MIT d
 ## 3. Architecture & Code Standards
 
 - **Ultra-light runtime**: Target Node.js 26+ LTS with built-in `node:sqlite`, minimal runtime dependencies, and a shell-free `FROM scratch` distroless Docker image (supporting both `arm64` and `amd64`, with bundled fonts for E-Ink rendering).
+- **No deprecated APIs**: Always use current, non-deprecated APIs across Node.js, TypeScript, and dependencies.
 - **Centralized, type-safe i18n**: All NL/EN copy for the display, `/admin`, `/call/:id`, and Telegram bot lives in `src/i18n/locales/{nl,en}/` with shared interfaces in `src/i18n/types.ts`. Never add inline `lang === 'nl' ? ... : ...` UI strings outside `src/i18n/` (AI prompt language selection is the only exception).
 - **Co-located tests**: Place tests next to source files (`src/**/*.test.ts`). Keep them typechecked by `tsconfig.json`, excluded from `dist/` (`tsconfig.build.json`), and excluded from Docker builds (`.dockerignore`).
 - **AI & Offline resilience**: Every AI call must have a timeout and fall back gracefully to original text when the provider is down. Preserve Prepaid SIM / low-data features (`ETag` / `304`, local clock ticking, `localStorage` fallback, SSE Live Push, and overnight polling slowdown).

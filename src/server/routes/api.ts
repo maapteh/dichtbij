@@ -308,7 +308,7 @@ export function createApiRouter(deps: {
   router.post('/meals', requireAdmin, (req, res) => {
     const parsed = createMealSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.flatten() });
+      res.status(400).json({ error: z.flattenError(parsed.error) });
       return;
     }
     const today = getZonedDateParts(new Date(), config.timezone).isoDate;
@@ -320,7 +320,7 @@ export function createApiRouter(deps: {
   router.post('/meals/batch', requireAdmin, (req, res) => {
     const parsed = batchMealsSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.flatten() });
+      res.status(400).json({ error: z.flattenError(parsed.error) });
       return;
     }
     const today = getZonedDateParts(new Date(), config.timezone).isoDate;
@@ -338,7 +338,7 @@ export function createApiRouter(deps: {
     async (req, res) => {
       const parsed = extractMenuSchema.safeParse(req.body);
       if (!parsed.success) {
-        res.status(400).json({ error: parsed.error.flatten() });
+        res.status(400).json({ error: z.flattenError(parsed.error) });
         return;
       }
 
@@ -385,7 +385,7 @@ export function createApiRouter(deps: {
   router.post('/visits', requireAdmin, (req, res) => {
     const parsed = createVisitSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.flatten() });
+      res.status(400).json({ error: z.flattenError(parsed.error) });
       return;
     }
     const resolved = resolvePersonByName(
@@ -422,7 +422,7 @@ export function createApiRouter(deps: {
   router.post('/activities', requireAdmin, (req, res) => {
     const parsed = createActivitySchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.flatten() });
+      res.status(400).json({ error: z.flattenError(parsed.error) });
       return;
     }
     const activity = db.addActivity(parsed.data);
@@ -437,7 +437,7 @@ export function createApiRouter(deps: {
     }
     const parsed = createActivitySchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.flatten() });
+      res.status(400).json({ error: z.flattenError(parsed.error) });
       return;
     }
     const activity = db.updateActivity(id, parsed.data);
@@ -461,7 +461,7 @@ export function createApiRouter(deps: {
   router.post('/messages/simplify', requireAdmin, async (req, res) => {
     const parsed = simplifySchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.flatten() });
+      res.status(400).json({ error: z.flattenError(parsed.error) });
       return;
     }
 
@@ -491,7 +491,7 @@ export function createApiRouter(deps: {
   router.post('/messages', requireAdmin, async (req, res) => {
     const parsed = createMessageSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.flatten() });
+      res.status(400).json({ error: z.flattenError(parsed.error) });
       return;
     }
 
@@ -561,7 +561,7 @@ export function createApiRouter(deps: {
     }
     const parsed = startCallSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.flatten() });
+      res.status(400).json({ error: z.flattenError(parsed.error) });
       return;
     }
     const rawCaller = parsed.data.callerName || 'Familie';
@@ -596,7 +596,7 @@ export function createApiRouter(deps: {
     const active = res.locals.activeCall as ActiveCallRecord;
     const parsed = callSignalSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.flatten() });
+      res.status(400).json({ error: z.flattenError(parsed.error) });
       return;
     }
     db.pushCallSignal(active.id, parsed.data);
@@ -692,7 +692,7 @@ export function createApiRouter(deps: {
   router.put('/settings', requireAdmin, (req, res) => {
     const parsed = settingsSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.flatten() });
+      res.status(400).json({ error: z.flattenError(parsed.error) });
       return;
     }
     if (parsed.data.recipientName) {
