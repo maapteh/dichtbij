@@ -7,7 +7,7 @@ import {
   resolveActiveLanguage,
   resolveRecipientName,
 } from '../display/viewModel.js';
-import { isDisplayRequestAuthorized, safeTokenEqual } from './auth.js';
+import { createRequireActiveCall, createRequireAdmin, createRequireDisplay } from './auth.js';
 import { createAuthRateLimiter } from './rateLimit.js';
 import { createApiRouter } from './routes/api.js';
 import { normalizeAdminSkin, renderAdminPage } from './views/admin.js';
@@ -16,20 +16,6 @@ import { renderCallPage } from './views/call.js';
 import { renderKioskPage } from './views/kiosk.js';
 
 export { isDisplayRequestAuthorized, safeTokenEqual } from './auth.js';
-
-function redirectHttpToHttps(req: express.Request, res: express.Response): boolean {
-  const forwardedProto = req.header('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
-  if (forwardedProto !== 'http') return false;
-  const host = req.header('host')?.trim() ?? '';
-  if (!/^[a-z0-9.-]+(?::\d{1,5})?$/i.test(host)) {
-    res.status(400).send('Bad Request.');
-    return true;
-  }
-  const rawPath = req.originalUrl || '/';
-  const safePath = rawPath.startsWith('/') && !rawPath.startsWith('//') ? rawPath : '/';
-  res.redirect(301, `https://${host}${safePath}`);
-  return true;
-}
 
 export function createServerApp(deps: {
   db: MamaDatabase;
@@ -63,6 +49,9 @@ export function createServerApp(deps: {
   });
 
   const authRateLimiter = createAuthRateLimiter();
+  const requireAdminPage = createRequireAdmin({ config, authRateLimiter, json: false });
+  const requireDisplayPage = createRequireDisplay({ config, authRateLimiter, json: false });
+  const requireActiveCallPage = createRequireActiveCall({ db, authRateLimiter, json: false });
   const defaultJsonParser = express.json({ limit: '256kb' });
 
   // Keep global JSON limit tight (256 KB); 15 MB menu photo uploads are parsed only AFTER requireAdmin
@@ -128,87 +117,48 @@ export function createServerApp(deps: {
   });
 
   // Web App Manifest for Android / iOS "Add to Home Screen" (supports both kiosk & /admin)
-  app.get('/manifest.webmanifest', (req, res) => {
-    if (redirectHttpToHttps(req, res)) return;
-    const isAdmin = req.query.mode === 'admin';
-
-    if (isAdmin && config.adminToken) {
-      const limit = authRateLimiter.check(req);
-      if (limit.blocked) {
-        res.setHeader('Retry-After', String(limit.retryAfterSec));
-        res.status(429).send('Too many failed attempts. Please wait and try again.');
-        return;
+  app.get(
+    '/manifest.webmanifest',
+    (req, res, next) => {
+      const guard = req.query.mode === 'admin' ? requireAdminPage : requireDisplayPage;
+      guard(req, res, next);
+    },
+    (req, res) => {
+      const isAdmin = req.query.mode === 'admin';
+      let startUrl = '/';
+      if (isAdmin) {
+        startUrl = config.adminToken
+          ? `/admin?token=${encodeURIComponent(config.adminToken)}`
+          : '/admin';
+      } else if (config.displayToken) {
+        startUrl = `/?k=${encodeURIComponent(config.displayToken)}`;
       }
-      const provided = String(req.query.token ?? '');
-      if (!safeTokenEqual(provided, config.adminToken)) {
-        authRateLimiter.recordFailure(req);
-        res.status(401).send('Unauthorized.');
-        return;
-      }
-      authRateLimiter.clear(req);
-    } else if (!isAdmin && config.displayToken) {
-      const limit = authRateLimiter.check(req);
-      if (limit.blocked) {
-        res.setHeader('Retry-After', String(limit.retryAfterSec));
-        res.status(429).send('Too many failed attempts. Please wait and try again.');
-        return;
-      }
-      if (!isDisplayRequestAuthorized(req, config)) {
-        authRateLimiter.recordFailure(req);
-        res.status(401).send('Unauthorized.');
-        return;
-      }
-      authRateLimiter.clear(req);
-    }
 
-    let startUrl = '/';
-    if (isAdmin) {
-      startUrl = config.adminToken
-        ? `/admin?token=${encodeURIComponent(config.adminToken)}`
-        : '/admin';
-    } else if (config.displayToken) {
-      startUrl = `/?k=${encodeURIComponent(config.displayToken)}`;
-    }
+      const recipientName = resolveRecipientName(db, config);
+      const manifest = {
+        name: isAdmin ? `Dichtbij — ${recipientName}` : `Dichtbij · ${recipientName}`,
+        short_name: 'Dichtbij',
+        start_url: startUrl,
+        scope: '/',
+        display: isAdmin ? 'standalone' : 'fullscreen',
+        orientation: 'any',
+        background_color: isAdmin ? '#F6F8FA' : '#000000',
+        theme_color: isAdmin ? '#00ADE6' : '#005B82',
+        icons: [
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+        ],
+      };
 
-    const recipientName = resolveRecipientName(db, config);
-    const manifest = {
-      name: isAdmin ? `Dichtbij — ${recipientName}` : `Dichtbij · ${recipientName}`,
-      short_name: 'Dichtbij',
-      start_url: startUrl,
-      scope: '/',
-      display: isAdmin ? 'standalone' : 'fullscreen',
-      orientation: 'any',
-      background_color: isAdmin ? '#F6F8FA' : '#000000',
-      theme_color: isAdmin ? '#00ADE6' : '#005B82',
-      icons: [
-        { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-        { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
-      ],
-    };
-
-    res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
-    res.setHeader('Cache-Control', 'private, no-store');
-    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-    res.json(manifest);
-  });
+      res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      res.json(manifest);
+    },
+  );
 
   // Dementia-friendly tablet/screen kiosk dashboard
-  app.get('/', (req, res) => {
-    if (redirectHttpToHttps(req, res)) return;
-    if (config.displayToken) {
-      const limit = authRateLimiter.check(req);
-      if (limit.blocked) {
-        res.setHeader('Retry-After', String(limit.retryAfterSec));
-        res.status(429).send('Too many failed attempts. Please wait and try again.');
-        return;
-      }
-      if (!isDisplayRequestAuthorized(req, config)) {
-        authRateLimiter.recordFailure(req);
-        res.status(401).send('Unauthorized.');
-        return;
-      }
-      authRateLimiter.clear(req);
-    }
+  app.get('/', requireDisplayPage, (req, res) => {
     const langOverride = typeof req.query.lang === 'string' ? req.query.lang : undefined;
     const rawTheme = typeof req.query.theme === 'string' ? req.query.theme.toLowerCase() : '';
     const vm = buildDashboardViewModel(db, config, { languageOverride: langOverride });
@@ -233,22 +183,7 @@ export function createServerApp(deps: {
    * @deprecated Legacy failover display originally built to test a 2010 iPad 1 (iOS 5).
    * Modern tablets should use `/` (which supports local clock ticks, 304 caching, and Live Push SSE).
    */
-  app.get('/simple', (req, res) => {
-    if (redirectHttpToHttps(req, res)) return;
-    if (config.displayToken) {
-      const limit = authRateLimiter.check(req);
-      if (limit.blocked) {
-        res.setHeader('Retry-After', String(limit.retryAfterSec));
-        res.status(429).send('Too many failed attempts. Please wait and try again.');
-        return;
-      }
-      if (!isDisplayRequestAuthorized(req, config)) {
-        authRateLimiter.recordFailure(req);
-        res.status(401).send('Unauthorized.');
-        return;
-      }
-      authRateLimiter.clear(req);
-    }
+  app.get('/simple', requireDisplayPage, (req, res) => {
     const langOverride = typeof req.query.lang === 'string' ? req.query.lang : undefined;
     const rawTheme = typeof req.query.theme === 'string' ? req.query.theme.toLowerCase() : 'dark';
     const theme = rawTheme === 'light' || rawTheme === 'auto' ? rawTheme : 'dark';
@@ -352,22 +287,8 @@ img { display: block; margin: 0 auto; max-width: 100%; max-height: 100%; width: 
   });
 
   // Built-in private WebRTC caller page (gated by the active 128-bit call ID + rate limiter)
-  app.get('/call/:id', (req, res) => {
-    if (redirectHttpToHttps(req, res)) return;
-    const limit = authRateLimiter.check(req);
-    if (limit.blocked) {
-      res.setHeader('Retry-After', String(limit.retryAfterSec));
-      res.status(429).send('Too many failed attempts. Please wait and try again.');
-      return;
-    }
-    const callId = String(req.params.id ?? '');
-    const active = db.getActiveCall();
-    if (!active || !safeTokenEqual(callId, active.id)) {
-      authRateLimiter.recordFailure(req);
-      res.status(404).send('Call has ended or does not exist.');
-      return;
-    }
-    authRateLimiter.clear(req);
+  app.get('/call/:id', requireActiveCallPage, (_req, res) => {
+    const active = res.locals.activeCall;
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
@@ -377,23 +298,7 @@ img { display: block; margin: 0 auto; max-width: 100%; max-height: 100%; width: 
   });
 
   // Family & local simulator admin panel
-  app.get('/admin', (req, res) => {
-    if (redirectHttpToHttps(req, res)) return;
-    if (config.adminToken) {
-      const limit = authRateLimiter.check(req);
-      if (limit.blocked) {
-        res.setHeader('Retry-After', String(limit.retryAfterSec));
-        res.status(429).send('Too many failed attempts. Please wait and try again.');
-        return;
-      }
-      const provided = String(req.query.token ?? '');
-      if (!safeTokenEqual(provided, config.adminToken)) {
-        authRateLimiter.recordFailure(req);
-        res.status(401).send('Unauthorized.');
-        return;
-      }
-      authRateLimiter.clear(req);
-    }
+  app.get('/admin', requireAdminPage, (req, res) => {
     const vm = buildDashboardViewModel(db, config);
     const skinParam = typeof req.query.skin === 'string' ? req.query.skin.toLowerCase() : '';
     const savedSkin = db.getSetting('adminSkin');

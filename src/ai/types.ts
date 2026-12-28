@@ -65,7 +65,7 @@ const mealItemSchema = z.object({
 });
 
 export const extractedMenuSchema = z.object({
-  meals: z.array(mealItemSchema),
+  meals: z.array(mealItemSchema).max(84),
   notes: z
     .string()
     .nullish()

@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import express, { Router, type NextFunction, type Request, type Response } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
 import { simplifyMessageResilient, type AIProvider } from '../../ai/index.js';
 import {
@@ -12,7 +12,7 @@ import {
   resolvePersonByName,
 } from '../../bot/avatars.js';
 import type { AppConfig } from '../../config.js';
-import type { MamaDatabase } from '../../db/database.js';
+import type { ActiveCallRecord, MamaDatabase } from '../../db/database.js';
 import { renderEinkPng } from '../../display/einkPng.js';
 import { renderEinkSvg } from '../../display/einkSvg.js';
 import {
@@ -26,7 +26,7 @@ import {
   resolveVideoCallSettings,
 } from '../../display/viewModel.js';
 import { addDaysToIsoDate, getZonedDateParts } from '../../i18n/index.js';
-import { isDisplayRequestAuthorized, safeTokenEqual } from '../auth.js';
+import { createRequireActiveCall, createRequireAdmin, createRequireDisplay } from '../auth.js';
 import type { AuthRateLimiter } from '../rateLimit.js';
 
 const createMealSchema = z.object({
@@ -87,7 +87,9 @@ const createMessageSchema = z.object({
 
 const extractMenuSchema = z.object({
   imageBase64: z.string().min(10),
-  mimeType: z.string().min(3).max(60).default('image/jpeg'),
+  mimeType: z
+    .enum(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif'])
+    .default('image/jpeg'),
   referenceDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -146,50 +148,9 @@ export function createApiRouter(deps: {
   const MAX_SSE_CLIENTS = 12;
   let activeSseClients = 0;
 
-  const requireAdmin = (req: Request, res: Response, next: NextFunction) => {
-    const forwardedProto = req.header('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
-    if (forwardedProto === 'http') {
-      res.status(403).json({ error: 'HTTPS required.' });
-      return;
-    }
-    if (!config.adminToken) return next();
-    const limit = authRateLimiter.check(req);
-    if (limit.blocked) {
-      res.setHeader('Retry-After', String(limit.retryAfterSec));
-      res.status(429).json({ error: 'Too many failed attempts. Please wait and try again.' });
-      return;
-    }
-    const provided = req.header('x-admin-token') || String(req.query.token ?? '');
-    if (!safeTokenEqual(provided, config.adminToken)) {
-      authRateLimiter.recordFailure(req);
-      res.status(401).json({ error: 'Unauthorized.' });
-      return;
-    }
-    authRateLimiter.clear(req);
-    next();
-  };
-
-  const requireDisplay = (req: Request, res: Response, next: NextFunction) => {
-    if (!config.displayToken) return next();
-    const forwardedProto = req.header('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
-    if (forwardedProto === 'http') {
-      res.status(403).json({ error: 'HTTPS required.' });
-      return;
-    }
-    const limit = authRateLimiter.check(req);
-    if (limit.blocked) {
-      res.setHeader('Retry-After', String(limit.retryAfterSec));
-      res.status(429).json({ error: 'Too many failed attempts. Please wait and try again.' });
-      return;
-    }
-    if (!isDisplayRequestAuthorized(req, config)) {
-      authRateLimiter.recordFailure(req);
-      res.status(401).json({ error: 'Unauthorized.' });
-      return;
-    }
-    authRateLimiter.clear(req);
-    next();
-  };
+  const requireAdmin = createRequireAdmin({ config, authRateLimiter, json: true });
+  const requireDisplay = createRequireDisplay({ config, authRateLimiter, json: true });
+  const requireActiveCall = createRequireActiveCall({ db, authRateLimiter, json: true });
 
   router.get('/health', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -631,21 +592,8 @@ export function createApiRouter(deps: {
   });
 
   // WebRTC signaling relay (gated by the active 128-bit call ID + rate limiter)
-  router.post('/call/:id/signal', (req, res) => {
-    const limit = authRateLimiter.check(req);
-    if (limit.blocked) {
-      res.setHeader('Retry-After', String(limit.retryAfterSec));
-      res.status(429).json({ error: 'Too many failed attempts. Please wait and try again.' });
-      return;
-    }
-    const callId = String(req.params.id ?? '');
-    const active = db.getActiveCall();
-    if (!active || !safeTokenEqual(callId, active.id)) {
-      authRateLimiter.recordFailure(req);
-      res.status(404).json({ error: 'Call not found.' });
-      return;
-    }
-    authRateLimiter.clear(req);
+  router.post('/call/:id/signal', requireActiveCall, (req, res) => {
+    const active = res.locals.activeCall as ActiveCallRecord;
     const parsed = callSignalSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.flatten() });
@@ -658,22 +606,9 @@ export function createApiRouter(deps: {
     res.json({ ok: true });
   });
 
-  router.get('/call/:id/stream', (req, res) => {
-    const limit = authRateLimiter.check(req);
-    if (limit.blocked) {
-      res.setHeader('Retry-After', String(limit.retryAfterSec));
-      res.status(429).json({ error: 'Too many failed attempts. Please wait and try again.' });
-      return;
-    }
-    const callId = String(req.params.id ?? '');
+  router.get('/call/:id/stream', requireActiveCall, (req, res) => {
+    const active = res.locals.activeCall as ActiveCallRecord;
     const role = req.query.role === 'callee' ? 'callee' : 'caller';
-    const active = db.getActiveCall();
-    if (!active || !safeTokenEqual(callId, active.id)) {
-      authRateLimiter.recordFailure(req);
-      res.status(404).json({ error: 'Call not found.' });
-      return;
-    }
-    authRateLimiter.clear(req);
     if (activeSseClients >= MAX_SSE_CLIENTS) {
       res.status(503).json({ error: 'Too many active live streams.' });
       return;
