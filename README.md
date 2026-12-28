@@ -37,7 +37,9 @@ Control everything from **both** your **private family Telegram group** and/or t
   - **Weekly Menu Photo OCR**: Snap a photo of a weekly menu → Vision AI extracts each day's evening dinner + dessert → confirm once → the screen updates automatically every evening.
   - Works with **Google Gemini** (`gemini-3.5-flash-lite`), **OpenAI**, **local Ollama** (100% private), or built-in **mock mode** (zero API keys needed to test).
 - **Optional Beta Features** (off by default — collapsed under `/admin → Settings`):
-  - **Private 1-to-1 Video Calling (Beta)**: Start a call from Telegram (`/call`) or `/admin` directly over built-in WebRTC on your own server (no external video provider, no accounts, no login). Always requires an explicit tap on the big green **Answer** button on the tablet to protect privacy, and shows a pulsating ring around the caller's photo. See [docs/HARDWARE_GUIDE.md](docs/HARDWARE_GUIDE.md) for kiosk autoplay ring-sound setup.
+  - **Private 1-to-1 Video Calling (Beta)**: Built-in WebRTC on your own server (no third-party video servers, no accounts, no login).
+    - **Sender (family)**: Send `/call` in Telegram or click **Start video call** in `/admin` and open the private `/call/<id>` link on your phone/laptop.
+    - **Receiver (tablet)**: Sees the caller's photo & display name with a pulsating ring and gentle chime, with **Decline** (left) and **Answer** (right) — never auto-answered for privacy — then full-screen video with one **Hang up** button. See [docs/HARDWARE_GUIDE.md](docs/HARDWARE_GUIDE.md#beta-video-calling--kiosk-ring-sound) for the full walkthrough and kiosk ring-sound setup.
 
 ---
 
@@ -149,9 +151,9 @@ All data is stored locally inside `./data/` (SQLite database at `./data/dichtbij
 ## Hardware Guides (Tablet + SIM/Wi-Fi or E-Ink Frame)
 
 See [docs/HARDWARE_GUIDE.md](docs/HARDWARE_GUIDE.md) for:
-- Setting up a **dedicated Android/iPad tablet** with a low-cost **4G SIM card** or Wi-Fi in locked kiosk mode.
-- Enabling **ring sound / autoplay audio** in kiosk mode if you opt in to **Video Calling (Beta)** (`/admin → Settings`).
-- Connecting an **e-ink display** (Raspberry Pi + Waveshare 7.5"/10.3", Inkplate, TRMNL, or Kindle) to `/api/display/eink.png`.
+- Setting up a [**dedicated Android/iPad tablet**](docs/HARDWARE_GUIDE.md#option-a-tablet-with-wi-fi-or-4g-sim-easiest-for-most-families) with a low-cost **4G SIM card** or Wi-Fi in locked kiosk mode.
+- Enabling **ring sound / autoplay audio** in kiosk mode if you opt in to [**Video Calling (Beta)**](docs/HARDWARE_GUIDE.md#beta-video-calling--kiosk-ring-sound) (`/admin → Settings`).
+- Connecting an [**e-ink display**](docs/HARDWARE_GUIDE.md#option-b-e-ink-display-paper-like-zero-glare-zero-blue-light) (Raspberry Pi + Waveshare 7.5"/10.3", M5Paper, Inkplate, TRMNL, or Kindle) to `/api/display/eink.png`.
 
 ---
 

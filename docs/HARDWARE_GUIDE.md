@@ -2,8 +2,8 @@
 
 Dichtbij renders the same daily schedule in two formats so families can choose whatever hardware fits their loved one's room and budget:
 
-1. **Tablet / Screen Kiosk** (`http://<your-server>:3000/`)
-2. **E-Ink Monochrome PNG** (`http://<your-server>:3000/api/display/eink.png?width=800&height=480`)
+1. [**Option A: Tablet / Screen Kiosk**](#option-a-tablet-with-wi-fi-or-4g-sim-easiest-for-most-families) (`http://<your-server>:3000/`)
+2. [**Option B: E-Ink Monochrome PNG**](#option-b-e-ink-display-paper-like-zero-glare-zero-blue-light) (`http://<your-server>:3000/api/display/eink.png?width=800&height=480`)
 
 ---
 
@@ -12,7 +12,8 @@ Dichtbij renders the same daily schedule in two formats so families can choose w
 A mid-size Android tablet (10"–11") or iPad in a simple wooden/acrylic tabletop stand is often the easiest, most reliable option — especially in care homes where Wi-Fi can have login portals.
 
 ### Why a 4G SIM tablet works well in care homes
-- A budget **4G/LTE tablet** (e.g. Samsung Galaxy Tab A9 LTE or Lenovo Tab LTE) with a cheap IoT/data SIM (Dichtbij uses < 50 MB/month!) stays online without depending on hospital/care-home Wi-Fi.
+- A budget **4G/LTE tablet** (e.g. Samsung Galaxy Tab A9 LTE or Lenovo Tab LTE) with a cheap prepaid/IoT data SIM stays online without depending on hospital or care-home Wi-Fi.
+- Right inside `/admin → Settings`, you can pick the refresh mode that fits your SIM bundle — down to **~2–3 MB/month** in **Ultra-Low Data** (15 min) or **Live Push (SSE)** mode, or **~5–10 MB/month** in **Prepaid SIM** (5 min) mode (using 0-byte `304 Not Modified` caching and automatic overnight slowdown).
 - Even if cellular signal briefly drops, Dichtbij's kiosk page caches the day's schedule in `localStorage` and keeps updating the clock locally.
 
 ### Recommended tablet setup
@@ -21,15 +22,32 @@ A mid-size Android tablet (10"–11") or iPad in a simple wooden/acrylic tableto
 - **Mounting**: Keep the charging cable neatly routed behind a stand or frame so it looks like a warm bedside clock rather than a gadget.
 
 ### Beta Video Calling & Kiosk Ring Sound
-Dichtbij includes an optional, off-by-default **Video Calling (Beta)** feature (`/admin → Settings → Video calling`) that runs 100% privately via built-in 1-to-1 WebRTC on your own server.
+Dichtbij includes an optional, off-by-default **Video Calling (Beta)** feature (`/admin → Settings → Video calling`) that runs 100% privately via built-in 1-to-1 WebRTC on your own server — no third-party video servers, no accounts, and no login.
 
+#### How a call works (Sender → Receiver)
+
+<img src="dichtbij-call-beta.png" alt="Dichtbij Beta incoming video call screen on a tablet showing caller photo with pulsating ring, Decline button on the left, and Answer button on the right" width="680" />
+
+1. **Family member (sender)**:
+   - Sends `/call` in the private Telegram group (or clicks **Start video call** in `/admin → Settings`).
+   - Opens the private `/call/<id>` link on their phone or laptop (shows their camera preview and *"Waiting for Mama to answer..."*, with simple **Mute**, **Camera**, and **Hang up** controls).
+   - Their Telegram **display name** (e.g. *Maarten (zoon)*) and cached profile photo are automatically sent to the tablet.
+2. **Loved one on the tablet (receiver)**:
+   - A full-screen incoming call screen appears with the caller's photo inside a gentle pulsating ring, a soft repeating chime, and two unmistakable buttons: **Decline** (red, left) and **Answer** (green, right).
+   - **Privacy first**: Camera and microphone never turn on automatically — she always chooses whether to tap **Answer** or **Decline**.
+   - Tapping **Answer** opens full-screen live video with one large red **Hang up** button.
+   - Tapping **Decline** or **Hang up** on either side ends the call immediately on both screens and returns the tablet to the daily dashboard.
+
+#### Kiosk ring-sound & browser setup
 Because modern browsers block autoplay audio until a page has received a user gesture, configure kiosk sound once during tablet setup:
 
 - **Android (Fully Kiosk Browser)**: Enable **Settings → Web Content Settings → Autoplay Audio** (and grant Camera + Microphone permissions). The ring chime will then play automatically forever, even after reboots.
 - **Chromium / Linux Kiosk**: Launch with `--autoplay-policy=no-user-gesture-required`.
 - **iPad (Safari / Home Screen PWA)**: Apple enforces autoplay blocking at the OS level. Tap the screen **once** right after opening the dashboard when placing the iPad in its stand — because Dichtbij updates via fetch/SSE without reloading, audio stays unlocked as long as the page remains open.
 - **HTTPS required**: Browsers only allow camera & microphone access over `https://` (or `localhost` when testing locally).
-- Even if audio is muted or blocked, the incoming call screen shows a full-screen pulsating ring around the caller's photo and a single large **Answer** button.
+- **Recommended refresh mode**: Set **Refresh mode** to **Live push (SSE)** in `/admin → Settings` so incoming calls ring the tablet instantly (~100 ms).
+- **On 4G SIM (without Wi-Fi)**: While the daily dashboard itself uses only ~2–10 MB/month, a live video call uses roughly **~3–8 MB per minute**. Direct peer-to-peer WebRTC (STUN) works on most 4G networks, though some strict mobile carriers (symmetric NAT / CGNAT) may block direct P2P video without a TURN relay.
+- Even if audio is muted or blocked, the incoming call screen shows the full-screen pulsating ring around the caller's photo.
 
 ---
 
