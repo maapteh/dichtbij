@@ -37,6 +37,7 @@ function wrapText(
   fontSize: number,
   maxLines: number,
   bold = false,
+  ellipsis = true,
 ): string[] {
   const words = text.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
@@ -61,7 +62,7 @@ function wrapText(
     lines.push(current);
   }
 
-  if (lines.length === maxLines) {
+  if (ellipsis && lines.length === maxLines) {
     const consumed = lines.join(' ').split(/\s+/).length;
     if (consumed < words.length) {
       let last = lines[maxLines - 1];
@@ -208,13 +209,22 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
     const divY = leftVisualBottom + GAP;
     let actBaseline = divY + GAP + 13;
 
-    // Pre-filter to only activities whose full text (including optional location) fits cleanly above y=466
-    const activitiesToRender: typeof visibleActivities = [];
+    // Pre-filter to only activities whose full wrapped text fits cleanly above y=466 (no ellipsis)
+    const preparedActivities = visibleActivities.map((act) => ({
+      act,
+      titleLines: wrapText(act.title, LEFT_W, 19, 2, true, false),
+      locLines: act.location ? wrapText(act.location, LEFT_W, 15, 2, false, false) : [],
+    }));
+    const activitiesToRender: typeof preparedActivities = [];
     let simBaseline = actBaseline;
-    for (const act of visibleActivities) {
-      const neededBottom = (act.location ? simBaseline + 48 : simBaseline + 26) + 5;
+    for (const item of preparedActivities) {
+      const titleEnd = simBaseline + 25 + Math.max(0, item.titleLines.length - 1) * 23;
+      const neededBottom =
+        item.locLines.length > 0
+          ? titleEnd + 21 + Math.max(0, item.locLines.length - 1) * 19 + 4
+          : titleEnd + 5;
       if (neededBottom > 466) break;
-      activitiesToRender.push(act);
+      activitiesToRender.push(item);
       simBaseline = neededBottom + GAP * 2 + 13;
     }
 
@@ -224,7 +234,7 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
       );
     }
 
-    activitiesToRender.forEach((act, idx) => {
+    activitiesToRender.forEach(({ act, titleLines, locLines }, idx) => {
       const hasMoreBelow = idx < activitiesToRender.length - 1;
       parts.push(
         `<text x="${LEFT_X}" y="${actBaseline}" font-family="${font}" font-size="16" font-weight="700" fill="${ink}">${escapeXml(act.timeRange)}</text>`,
@@ -240,18 +250,24 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
         );
       }
 
-      const titleLine = wrapText(act.title, LEFT_W, 19, 1, true)[0] ?? act.title;
-      parts.push(
-        `<text x="${LEFT_X}" y="${actBaseline + 25}" font-family="${font}" font-size="19" font-weight="700" fill="${ink}">${escapeXml(titleLine)}</text>`,
-      );
-
-      let itemVisualBottom = actBaseline + 25 + 5;
-      if (act.location) {
-        const locLine = wrapText(act.location, LEFT_W, 15, 1, false)[0] ?? act.location;
+      let lastLineY = actBaseline + 25;
+      titleLines.forEach((line, lineIdx) => {
+        const y = actBaseline + 25 + lineIdx * 23;
         parts.push(
-          `<text x="${LEFT_X}" y="${actBaseline + 46}" font-family="${font}" font-size="15" font-weight="500" fill="${mutedInk}">${escapeXml(locLine)}</text>`,
+          `<text x="${LEFT_X}" y="${y}" font-family="${font}" font-size="19" font-weight="700" fill="${ink}">${escapeXml(line)}</text>`,
         );
-        itemVisualBottom = actBaseline + 46 + 4;
+        lastLineY = y;
+      });
+
+      let itemVisualBottom = lastLineY + 5;
+      if (locLines.length > 0) {
+        locLines.forEach((line, lineIdx) => {
+          const y = lastLineY + 21 + lineIdx * 19;
+          parts.push(
+            `<text x="${LEFT_X}" y="${y}" font-family="${font}" font-size="15" font-weight="500" fill="${mutedInk}">${escapeXml(line)}</text>`,
+          );
+          itemVisualBottom = y + 4;
+        });
       }
 
       if (hasMoreBelow) {
