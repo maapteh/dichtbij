@@ -666,6 +666,11 @@ export function renderAdminClientScript(ui: AdminUiStrings, displayToken: string
       el.textContent = UI.settings.refreshHints[String(val)] || UI.settings.refreshHints['60'] || '';
     }
 
+    function toggleVideoCallActions(enabled) {
+      const actions = document.getElementById('video-call-actions');
+      if (actions) actions.classList.toggle('hidden', !enabled);
+    }
+
     async function startVideoCall() {
       const callerName =
         (document.getElementById('msg-sender') && document.getElementById('msg-sender').value.trim()) ||

@@ -897,14 +897,13 @@ body[data-skin='warm'] .option-row:hover {
 .beta-summary::-webkit-details-marker {
   display: none;
 }
-.beta-summary::after {
-  content: '▾';
+.beta-chevron {
   margin-left: auto;
-  font-size: 0.9rem;
   color: var(--text-muted);
-  transition: transform 150ms ease;
+  flex-shrink: 0;
+  transition: transform 160ms ease;
 }
-.beta-section[open] > .beta-summary::after {
+.beta-section[open] > .beta-summary .beta-chevron {
   transform: rotate(180deg);
 }
 .beta-badge {
