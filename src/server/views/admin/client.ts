@@ -131,7 +131,14 @@ export function renderAdminClientScript(ui: AdminUiStrings, displayToken: string
       if (panel) panel.focus();
     }
 
-    function openOption(name, fromHash) {
+    function readSectionFromUrl() {
+      const qsSection = new URLSearchParams(window.location.search).get('section');
+      if (qsSection && OPTION_VIEWS.includes(qsSection)) return qsSection;
+      const hashSection = window.location.hash.replace(/^#/, '');
+      return OPTION_VIEWS.includes(hashSection) ? hashSection : null;
+    }
+
+    function openOption(name, fromHistory) {
       const prevOption = activeOption;
       const target = OPTION_VIEWS.includes(name) ? name : null;
       activeOption = target;
@@ -141,10 +148,17 @@ export function renderAdminClientScript(ui: AdminUiStrings, displayToken: string
         const el = document.getElementById('view-' + view);
         if (el) el.classList.toggle('hidden', view !== target);
       }
-      if (!fromHash) {
-        const nextHash = target ? '#' + target : '';
-        if (window.location.hash !== nextHash) {
-          history.replaceState(null, '', window.location.pathname + window.location.search + nextHash);
+      if (!fromHistory) {
+        const url = new URL(window.location.href);
+        url.hash = '';
+        if (target) {
+          url.searchParams.set('section', target);
+        } else {
+          url.searchParams.delete('section');
+        }
+        const nextUrl = url.pathname + url.search;
+        if (window.location.pathname + window.location.search + window.location.hash !== nextUrl) {
+          history.pushState({ section: target }, '', nextUrl);
         }
       }
       if (target) {
@@ -156,9 +170,8 @@ export function renderAdminClientScript(ui: AdminUiStrings, displayToken: string
       }
     }
 
-    window.addEventListener('hashchange', () => {
-      const h = window.location.hash.replace(/^#/, '');
-      openOption(OPTION_VIEWS.includes(h) ? h : null, true);
+    window.addEventListener('popstate', () => {
+      openOption(readSectionFromUrl(), true);
     });
 
     function applyPreviewTheme(reload) {
@@ -788,6 +801,10 @@ export function renderAdminClientScript(ui: AdminUiStrings, displayToken: string
       }
     } catch {}
 
+    const initialSection = readSectionFromUrl();
+    if (initialSection) {
+      openOption(initialSection, true);
+    }
     selectPreviewTab(activePreviewTab);
     applyPreviewTheme(true);
     loadData();
