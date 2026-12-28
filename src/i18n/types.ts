@@ -182,16 +182,23 @@ export interface AdminUiStrings {
     nightEndLabel: string;
     videoCallTitle: string;
     videoCallBetaBadge: string;
+    videoCallSummary: string;
     videoCallDesc: string;
     videoCallEnabledLabel: string;
     videoCallOff: string;
     videoCallOn: string;
     startCallBtn: string;
     endCallBtn: string;
+    tabletQrTitle: string;
+    tabletQrSummary: string;
+    tabletQrDesc: string;
+    tabletQrCopyBtn: string;
+    tabletQrCopied: string;
     saveSettings: string;
   };
   telegram: {
     aliasesTitle: string;
+    aliasesSummary: string;
     aliasesDesc: string;
     userLabel: string;
     userPlaceholder: string;

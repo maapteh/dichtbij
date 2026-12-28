@@ -671,6 +671,30 @@ export function renderAdminClientScript(ui: AdminUiStrings, displayToken: string
       if (actions) actions.classList.toggle('hidden', !enabled);
     }
 
+    let tabletQrLoaded = false;
+    async function loadTabletQr() {
+      if (tabletQrLoaded) return;
+      const img = document.getElementById('tablet-qr-img');
+      if (!img) return;
+      try {
+        const res = await fetch('/api/display/qr.svg', { headers: apiHeaders() });
+        if (!res.ok) return;
+        const blob = await res.blob();
+        img.src = URL.createObjectURL(blob);
+        tabletQrLoaded = true;
+      } catch {}
+    }
+
+    async function copyTabletLink() {
+      const url = new URL(withDisplayKey('/'), window.location.origin).toString();
+      try {
+        await navigator.clipboard.writeText(url);
+        setStatus('tablet-qr-status', UI.settings.tabletQrCopied, false);
+      } catch {
+        setStatus('tablet-qr-status', url, false);
+      }
+    }
+
     async function startVideoCall() {
       const callerName =
         (document.getElementById('msg-sender') && document.getElementById('msg-sender').value.trim()) ||

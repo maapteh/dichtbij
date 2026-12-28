@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import express, { Router } from 'express';
+import { renderSVG } from 'uqr';
 import { z } from 'zod';
 import { simplifyMessageResilient, type AIProvider } from '../../ai/index.js';
 import {
@@ -278,6 +279,26 @@ export function createApiRouter(deps: {
     res.setHeader('Content-Type', 'image/png');
     res.setHeader('Cache-Control', 'no-store');
     res.send(png);
+  });
+
+  // Locally generated SVG QR code for pairing a tablet with the tokenized display URL
+  router.get('/display/qr.svg', requireAdmin, (req, res) => {
+    const rawHost = req.header('host')?.trim() ?? '';
+    const safeHost = /^[a-z0-9.-]+(?::\d{1,5})?$/i.test(rawHost) ? rawHost : '';
+    const proto = req.header('x-forwarded-proto')?.split(',')[0]?.trim() || req.protocol || 'https';
+    const baseUrl = config.publicUrl || (safeHost ? `${proto}://${safeHost}` : '');
+    const pathPart = config.displayToken ? `/?k=${encodeURIComponent(config.displayToken)}` : '/';
+    const tabletUrl = `${baseUrl}${pathPart}`;
+    const svg = renderSVG(tabletUrl, {
+      ecc: 'M',
+      border: 2,
+      blackColor: '#000000',
+      whiteColor: '#FFFFFF',
+    });
+    res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.send(svg);
   });
 
   // Meals (defaults to upcoming / future meals only — excludes already-eaten meals)

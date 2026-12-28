@@ -422,8 +422,14 @@ export function renderSettingsView(
 
         <details class="beta-section">
           <summary class="beta-summary">
-            <span>${escapeHtml(ui.settings.videoCallTitle)}</span>
-            <span class="beta-badge">${escapeHtml(ui.settings.videoCallBetaBadge)}</span>
+            <svg class="beta-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+            <span class="beta-summary-text">
+              <span class="beta-summary-title">
+                <span>${escapeHtml(ui.settings.videoCallTitle)}</span>
+                <span class="beta-badge">${escapeHtml(ui.settings.videoCallBetaBadge)}</span>
+              </span>
+              <span class="beta-summary-sub">${escapeHtml(ui.settings.videoCallSummary)}</span>
+            </span>
             <svg class="beta-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
           </summary>
           <p class="muted" style="margin:10px 0 12px;">${escapeHtml(ui.settings.videoCallDesc)}</p>
@@ -434,6 +440,7 @@ export function renderSettingsView(
               <option value="true" ${vm.videoCall.enabled ? 'selected' : ''}>${escapeHtml(ui.settings.videoCallOn)}</option>
             </select>
           </div>
+          
           ${
             vm.videoCall.enabled
               ? `<div id="video-call-actions" class="actions" style="margin-top:10px;">
@@ -457,28 +464,59 @@ export function renderSettingsView(
 
         <hr class="sub-divider" />
 
-        <h3 class="sub-heading">${escapeHtml(ui.telegram.aliasesTitle)}</h3>
-        <p class="muted">${escapeHtml(ui.telegram.aliasesDesc)}</p>
-        <div class="row">
-          <div>
-            <label for="alias-tg-user">${escapeHtml(ui.telegram.userLabel)}</label>
-            <input id="alias-tg-user" list="tg-users-datalist" placeholder="${escapeHtml(ui.telegram.userPlaceholder)}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveTelegramAlias();}" />
-            <datalist id="tg-users-datalist"></datalist>
+        <details class="beta-section" ontoggle="if(this.open) loadTabletQr()">
+          <summary class="beta-summary">
+            <svg class="beta-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v3h-3"/><path d="M14 20h6"/></svg>
+            <span class="beta-summary-text">
+              <span class="beta-summary-title">${escapeHtml(ui.settings.tabletQrTitle)}</span>
+              <span class="beta-summary-sub">${escapeHtml(ui.settings.tabletQrSummary)}</span>
+            </span>
+            <svg class="beta-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <p class="muted" style="margin:10px 0 14px;">${escapeHtml(ui.settings.tabletQrDesc)}</p>
+          <div class="qr-wrap">
+            <div class="qr-card">
+              <img id="tablet-qr-img" class="qr-img" width="220" height="220" alt="${escapeHtml(ui.settings.tabletQrTitle)}" />
+            </div>
+            <button type="button" class="secondary icon-btn" onclick="copyTabletLink()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>${escapeHtml(ui.settings.tabletQrCopyBtn)}</span>
+            </button>
+            <div id="tablet-qr-status" class="status-msg" role="status"></div>
+          </div>
+        </details>
+
+        <details class="beta-section" style="margin-top:12px;">
+          <summary class="beta-summary">
+            <svg class="beta-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            <span class="beta-summary-text">
+              <span class="beta-summary-title">${escapeHtml(ui.telegram.aliasesTitle)}</span>
+              <span class="beta-summary-sub">${escapeHtml(ui.telegram.aliasesSummary)}</span>
+            </span>
+            <svg class="beta-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <p class="muted" style="margin:10px 0 12px;">${escapeHtml(ui.telegram.aliasesDesc)}</p>
+          <div class="row">
+            <div>
+              <label for="alias-tg-user">${escapeHtml(ui.telegram.userLabel)}</label>
+              <input id="alias-tg-user" list="tg-users-datalist" placeholder="${escapeHtml(ui.telegram.userPlaceholder)}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveTelegramAlias();}" />
+              <datalist id="tg-users-datalist"></datalist>
+            </div>
+            <div>
+              <label for="alias-display-name">${escapeHtml(ui.telegram.displayLabel)}</label>
+              <input id="alias-display-name" placeholder="${escapeHtml(ui.telegram.displayPlaceholder)}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveTelegramAlias();}" />
+            </div>
           </div>
           <div>
-            <label for="alias-display-name">${escapeHtml(ui.telegram.displayLabel)}</label>
-            <input id="alias-display-name" placeholder="${escapeHtml(ui.telegram.displayPlaceholder)}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveTelegramAlias();}" />
+            <label for="alias-synonyms">${escapeHtml(ui.telegram.synonymsLabel)}</label>
+            <input id="alias-synonyms" placeholder="${escapeHtml(ui.telegram.synonymsPlaceholder)}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveTelegramAlias();}" />
           </div>
-        </div>
-        <div>
-          <label for="alias-synonyms">${escapeHtml(ui.telegram.synonymsLabel)}</label>
-          <input id="alias-synonyms" placeholder="${escapeHtml(ui.telegram.synonymsPlaceholder)}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveTelegramAlias();}" />
-        </div>
-        <div class="actions">
-          <button type="button" id="alias-cancel-btn" class="secondary" style="display:none;" onclick="cancelEditAlias()">${escapeHtml(ui.common.cancelEdit)}</button>
-          <button type="button" id="alias-submit-btn" onclick="saveTelegramAlias()">${escapeHtml(ui.telegram.saveAlias)}</button>
-        </div>
-        <div id="alias-status" class="status-msg" role="status"></div>
-        <div id="alias-items" class="item-list"></div>
+          <div class="actions">
+            <button type="button" id="alias-cancel-btn" class="secondary" style="display:none;" onclick="cancelEditAlias()">${escapeHtml(ui.common.cancelEdit)}</button>
+            <button type="button" id="alias-submit-btn" onclick="saveTelegramAlias()">${escapeHtml(ui.telegram.saveAlias)}</button>
+          </div>
+          <div id="alias-status" class="status-msg" role="status"></div>
+          <div id="alias-items" class="item-list"></div>
+        </details>
       </div>`;
 }

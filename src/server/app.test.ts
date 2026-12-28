@@ -264,6 +264,11 @@ test('HTTP server serves kiosk HTML, admin panel, dashboard JSON, and e-ink PNG'
     assert.equal(adminManifest.display, 'standalone');
     assert.equal(adminManifest.start_url, '/admin');
 
+    const qrRes = await fetch(`${base}/api/display/qr.svg`);
+    assert.equal(qrRes.status, 200);
+    assert.ok((qrRes.headers.get('content-type') ?? '').includes('image/svg+xml'));
+    assert.ok((await qrRes.text()).includes('<svg'));
+
     const pngIconRes = await fetch(`${base}/apple-touch-icon.png`);
     assert.equal(pngIconRes.status, 200);
     assert.equal(pngIconRes.headers.get('content-type'), 'image/png');

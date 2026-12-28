@@ -136,6 +136,7 @@ export function enAdmin(recipientName: string): AdminUiStrings {
       nightEndLabel: 'Night mode ends',
       videoCallTitle: 'Video calling',
       videoCallBetaBadge: 'Beta',
+      videoCallSummary: 'Private 1-to-1 WebRTC calls on your own server (off by default)',
       videoCallDesc:
         'Experimental feature — disabled by default. Runs 100% privately via built-in WebRTC on your own server (requires HTTPS + camera/microphone permission on the tablet).',
       videoCallEnabledLabel: 'Video calling',
@@ -143,10 +144,17 @@ export function enAdmin(recipientName: string): AdminUiStrings {
       videoCallOn: 'On (via Telegram /call or /admin)',
       startCallBtn: 'Start video call',
       endCallBtn: 'End call',
+      tabletQrTitle: 'Pair tablet with QR code',
+      tabletQrSummary: 'Scan with the tablet camera to open the dashboard directly',
+      tabletQrDesc:
+        'Scan this QR code with the tablet camera to open the dashboard directly — including your display token, with no typing.',
+      tabletQrCopyBtn: 'Copy tablet link',
+      tabletQrCopied: 'Tablet link copied!',
       saveSettings: 'Save Settings',
     },
     telegram: {
       aliasesTitle: 'Telegram Display Names & Synonyms',
+      aliasesSummary: 'Map Telegram users to familiar screen names and profile photos',
       aliasesDesc:
         'Link a Telegram user to a screen name and optional synonyms (e.g. maapteh → Maarten (son), synonym: Maarten). Posts and visits from Telegram or /admin using those names will automatically use this display name and local Telegram profile photo.',
       userLabel: 'Telegram User',

@@ -136,6 +136,7 @@ export function nlAdmin(recipientName: string): AdminUiStrings {
       nightEndLabel: 'Nachtmodus einde',
       videoCallTitle: 'Videobellen',
       videoCallBetaBadge: 'Bèta',
+      videoCallSummary: 'Privé 1-op-1 videobellen via je eigen server (standaard uit)',
       videoCallDesc:
         'Experimentele functie — staat standaard uit. Werkt 100% privé via ingebouwd WebRTC op je eigen server (vereist HTTPS + camera/microfoon-toestemming op de tablet).',
       videoCallEnabledLabel: 'Videobellen',
@@ -143,10 +144,17 @@ export function nlAdmin(recipientName: string): AdminUiStrings {
       videoCallOn: 'Aan (via Telegram /call of /admin)',
       startCallBtn: 'Start videogesprek',
       endCallBtn: 'Gesprek beëindigen',
+      tabletQrTitle: 'Tablet koppelen met QR-code',
+      tabletQrSummary: 'Scan met de tablet om het scherm direct te openen',
+      tabletQrDesc:
+        'Scan deze QR-code met de camera van de tablet om direct het scherm te openen — inclusief beveiligingstoken, zonder overtypen.',
+      tabletQrCopyBtn: 'Kopieer tablet-link',
+      tabletQrCopied: 'Tablet-link gekopieerd!',
       saveSettings: 'Instellingen opslaan',
     },
     telegram: {
       aliasesTitle: 'Telegram-weergavenamen & synoniemen',
+      aliasesSummary: 'Koppel Telegram-gebruikers aan herkenbare namen en profielfoto’s',
       aliasesDesc:
         'Koppel een Telegram-gebruiker aan een naam op het scherm en optionele synoniemen (bijv. maapteh → Maarten (zoon), synoniem: Maarten). Berichten en bezoeken vanuit Telegram of /admin met deze namen gebruiken dan automatisch dezelfde naam en lokale Telegram-profielfoto.',
       userLabel: 'Telegram-gebruiker',
