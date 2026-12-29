@@ -134,6 +134,7 @@ export function nlAdmin(recipientName: string): AdminUiStrings {
       },
       nightStartLabel: 'Nachtmodus start',
       nightEndLabel: 'Nachtmodus einde',
+      defaultDinnerTimeLabel: 'Standaard tijd avondeten',
       videoCallTitle: 'Videobellen',
       videoCallBetaBadge: 'Bèta',
       videoCallSummary: 'Privé 1-op-1 videobellen via je eigen server (standaard uit)',

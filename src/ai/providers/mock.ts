@@ -64,6 +64,7 @@ export class MockAIProvider implements AIProvider {
     const d0 = input.referenceDate;
     const d1 = addDaysToIsoDate(d0, 1);
     const d2 = addDaysToIsoDate(d0, 2);
+    const dinnerTime = input.defaultDinnerTime || '17:30';
 
     const meals =
       input.language === 'nl'
@@ -71,21 +72,21 @@ export class MockAIProvider implements AIProvider {
             {
               date: d0,
               mealType: 'dinner' as const,
-              time: '17:30',
+              time: dinnerTime,
               title: 'Stamppot wortelen met een gehaktbal',
               description: 'Yoghurt als toetje',
             },
             {
               date: d1,
               mealType: 'dinner' as const,
-              time: '17:30',
+              time: dinnerTime,
               title: 'Gekookte aardappelen, bloemkool en visfilet',
               description: 'Vanillevla als toetje',
             },
             {
               date: d2,
               mealType: 'dinner' as const,
-              time: '17:30',
+              time: dinnerTime,
               title: 'Pasta met zachte tomatensaus en groenten',
               description: 'Vers fruit als toetje',
             },
@@ -94,21 +95,21 @@ export class MockAIProvider implements AIProvider {
             {
               date: d0,
               mealType: 'dinner' as const,
-              time: '17:30',
+              time: dinnerTime,
               title: 'Mashed potatoes, carrots and tender meatballs',
               description: 'Yogurt for dessert',
             },
             {
               date: d1,
               mealType: 'dinner' as const,
-              time: '17:30',
+              time: dinnerTime,
               title: 'Boiled potatoes, cauliflower and baked fish',
               description: 'Vanilla custard for dessert',
             },
             {
               date: d2,
               mealType: 'dinner' as const,
-              time: '17:30',
+              time: dinnerTime,
               title: 'Pasta with mild tomato sauce and vegetables',
               description: 'Fresh fruit for dessert',
             },

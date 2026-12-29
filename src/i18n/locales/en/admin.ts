@@ -134,6 +134,7 @@ export function enAdmin(recipientName: string): AdminUiStrings {
       },
       nightStartLabel: 'Night mode starts',
       nightEndLabel: 'Night mode ends',
+      defaultDinnerTimeLabel: 'Default dinner time',
       videoCallTitle: 'Video calling',
       videoCallBetaBadge: 'Beta',
       videoCallSummary: 'Private 1-to-1 WebRTC calls on your own server (off by default)',

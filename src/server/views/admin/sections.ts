@@ -330,7 +330,7 @@ export function renderMenuView(vm: DashboardViewModel, ui: AdminUiStrings): stri
           </div>
           <div>
             <label for="meal-time">${escapeHtml(ui.common.time)}</label>
-            <input id="meal-time" type="time" value="17:30" />
+            <input id="meal-time" type="time" value="${escapeHtml(vm.defaultDinnerTime)}" />
           </div>
         </div>
         <label for="meal-title">${escapeHtml(ui.meals.dish)}</label>
@@ -415,6 +415,10 @@ export function renderSettingsView(
                 return `<option value="${h}" ${vm.nightEndHour === h ? 'selected' : ''}>${label}</option>`;
               }).join('')}
             </select>
+          </div>
+          <div>
+            <label for="setting-dinner-time">${escapeHtml(ui.settings.defaultDinnerTimeLabel)}</label>
+            <input id="setting-dinner-time" type="time" value="${escapeHtml(vm.defaultDinnerTime)}" />
           </div>
         </div>
 

@@ -1,13 +1,20 @@
 import express, { Router } from 'express';
 import { z } from 'zod';
-import { DINNER_HIDE_AFTER_MINUTES, resolveActiveLanguage } from '../../display/viewModel.js';
+import {
+  DINNER_HIDE_AFTER_MINUTES,
+  resolveActiveLanguage,
+  resolveDefaultDinnerTime,
+} from '../../display/viewModel.js';
 import { addDaysToIsoDate, getZonedDateParts } from '../../i18n/index.js';
 import type { ApiRouteContext } from './context.js';
 
 const createMealSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  mealType: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
-  time: z.string().regex(/^\d{2}:\d{2}$/),
+  mealType: z.enum(['breakfast', 'lunch', 'dinner', 'snack']).optional().default('dinner'),
+  time: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/)
+    .optional(),
   title: z.string().min(1).max(200),
   description: z.string().max(200).optional(),
   source: z.string().max(40).optional(),
@@ -65,8 +72,12 @@ export function createMealsRouter(ctx: ApiRouteContext): Router {
       return;
     }
     const today = getZonedDateParts(new Date(), config.timezone).isoDate;
+    const defaultDinnerTime = resolveDefaultDinnerTime(db);
     db.pruneOldMeals(addDaysToIsoDate(today, -7));
-    const meal = db.upsertMeal(parsed.data);
+    const meal = db.upsertMeal({
+      ...parsed.data,
+      time: parsed.data.time ?? defaultDinnerTime,
+    });
     res.status(201).json({ meal });
   });
 
@@ -77,9 +88,14 @@ export function createMealsRouter(ctx: ApiRouteContext): Router {
       return;
     }
     const today = getZonedDateParts(new Date(), config.timezone).isoDate;
+    const defaultDinnerTime = resolveDefaultDinnerTime(db);
     db.pruneOldMeals(addDaysToIsoDate(today, -7));
     const meals = db.saveMealsBatch(
-      parsed.data.meals.map((m) => ({ ...m, source: m.source ?? 'menu_photo' })),
+      parsed.data.meals.map((m) => ({
+        ...m,
+        time: m.time ?? defaultDinnerTime,
+        source: m.source ?? 'menu_photo',
+      })),
     );
     res.status(201).json({ meals });
   });
@@ -98,11 +114,13 @@ export function createMealsRouter(ctx: ApiRouteContext): Router {
       try {
         const today = getZonedDateParts(new Date(), config.timezone).isoDate;
         const language = resolveActiveLanguage(db, config);
+        const defaultDinnerTime = resolveDefaultDinnerTime(db);
         const result = await ai.extractWeeklyMenu({
           imageBase64: parsed.data.imageBase64,
           mimeType: parsed.data.mimeType,
           language,
           referenceDate: parsed.data.referenceDate ?? today,
+          defaultDinnerTime,
         });
 
         if (parsed.data.autoSave && result.meals.length > 0) {

@@ -1,13 +1,19 @@
 import type { AdminUiStrings } from '../../../i18n/index.js';
 
-export function renderAdminClientScript(ui: AdminUiStrings, displayToken: string): string {
+export function renderAdminClientScript(
+  ui: AdminUiStrings,
+  displayToken: string,
+  defaultDinnerTime = '17:30',
+): string {
   const serializedUi = JSON.stringify(ui).replaceAll('<', '\\u003c');
   const serializedDisplayKey = JSON.stringify(displayToken);
+  const serializedDinnerTime = JSON.stringify(defaultDinnerTime);
 
   return `
     const UI = ${serializedUi};
     const tokenParam = new URLSearchParams(window.location.search).get('token') || '';
     const displayKey = ${serializedDisplayKey};
+    const DEFAULT_DINNER_TIME = ${serializedDinnerTime};
     const NIGHT_KEY = 'dichtbij_admin_night_preview_v1';
     const TAB_KEY = 'dichtbij_admin_preview_tab_v1';
     const SENDER_KEY = 'dichtbij_admin_last_sender_v1';
@@ -418,7 +424,7 @@ export function renderAdminClientScript(ui: AdminUiStrings, displayToken: string
       const typeEl = document.getElementById('meal-type');
       const timeEl = document.getElementById('meal-time');
       if (!typeEl || !timeEl) return;
-      const defaults = { breakfast: '08:30', lunch: '12:30', dinner: '17:30', snack: '15:00' };
+      const defaults = { breakfast: '08:30', lunch: '12:30', dinner: DEFAULT_DINNER_TIME, snack: '15:00' };
       const nextTime = defaults[typeEl.value];
       if (nextTime && Object.values(defaults).includes(timeEl.value)) {
         timeEl.value = nextTime;
@@ -742,6 +748,7 @@ export function renderAdminClientScript(ui: AdminUiStrings, displayToken: string
       const refreshIntervalSec = Number.isInteger(rawRefresh) ? rawRefresh : 60;
       const nightStartHour = Number(document.getElementById('setting-night-start').value);
       const nightEndHour = Number(document.getElementById('setting-night-end').value);
+      const defaultDinnerTime = document.getElementById('setting-dinner-time').value || DEFAULT_DINNER_TIME;
       const res = await fetch('/api/settings', {
         method: 'PUT',
         headers: apiHeaders(),
@@ -753,6 +760,7 @@ export function renderAdminClientScript(ui: AdminUiStrings, displayToken: string
           refreshIntervalSec,
           nightStartHour,
           nightEndHour,
+          defaultDinnerTime,
         }),
       });
       if (!res.ok) {

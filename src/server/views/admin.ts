@@ -74,7 +74,7 @@ export function renderAdminPage(
     </section>
   </main>
 
-  <script>${renderAdminClientScript(ui, config.displayToken)}</script>
+  <script>${renderAdminClientScript(ui, config.displayToken, vm.defaultDinnerTime)}</script>
 </body>
 </html>`;
 }

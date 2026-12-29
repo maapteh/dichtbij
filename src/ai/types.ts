@@ -22,6 +22,7 @@ export interface ExtractWeeklyMenuInput {
   mimeType: string;
   language: SupportedLanguage;
   referenceDate: string; // YYYY-MM-DD
+  defaultDinnerTime?: string; // HH:MM (defaults to "17:30")
 }
 
 export interface ExtractedMeal {

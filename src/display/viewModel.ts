@@ -68,6 +68,7 @@ export interface DashboardViewModel {
   refreshIntervalSec: number;
   nightStartHour: number;
   nightEndHour: number;
+  defaultDinnerTime: string;
   videoCall: VideoCallSettings;
   activeCall: ActiveCallRecord | null;
   featuredDinner: DashboardMeal | null;
@@ -164,6 +165,11 @@ export function resolveNightHours(
   return { nightStartHour, nightEndHour };
 }
 
+export function resolveDefaultDinnerTime(db: DichtbijDatabase): string {
+  const raw = db.getSetting('defaultDinnerTime')?.trim() ?? '';
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(raw) ? raw : '17:30';
+}
+
 export function resolveVideoCallSettings(db: DichtbijDatabase): VideoCallSettings {
   return {
     enabled: db.getSetting('videoCallEnabled') === 'true',
@@ -184,6 +190,7 @@ export function buildDashboardViewModel(
   const displayTheme = resolveDisplayTheme(db);
   const refreshIntervalSec = resolveRefreshIntervalSec(db);
   const { nightStartHour, nightEndHour } = resolveNightHours(db, config);
+  const defaultDinnerTime = resolveDefaultDinnerTime(db);
   const videoCall = resolveVideoCallSettings(db);
   const activeCall = videoCall.enabled ? db.getActiveCall(now.getTime()) : null;
   const t = getTranslations(language);
@@ -330,6 +337,7 @@ export function buildDashboardViewModel(
     refreshIntervalSec,
     nightStartHour,
     nightEndHour,
+    defaultDinnerTime,
     videoCall,
     activeCall,
     featuredDinner,

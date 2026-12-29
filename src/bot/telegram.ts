@@ -7,6 +7,7 @@ import { renderEinkPng } from '../display/einkPng.js';
 import {
   buildDashboardViewModel,
   resolveActiveLanguage,
+  resolveDefaultDinnerTime,
   resolveRecipientName,
   resolveVideoCallSettings,
 } from '../display/viewModel.js';
@@ -485,6 +486,7 @@ export function createTelegramBot(deps: {
         mimeType: 'image/jpeg',
         language: lang,
         referenceDate: today,
+        defaultDinnerTime: resolveDefaultDinnerTime(db),
       });
 
       if (extracted.meals.length === 0) {

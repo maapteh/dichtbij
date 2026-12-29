@@ -671,6 +671,7 @@ test('Display settings persist via /api/settings and /api/dashboard supports 304
         refreshIntervalSec: 300,
         nightStartHour: 20,
         nightEndHour: 8,
+        defaultDinnerTime: '18:00',
       }),
     });
     assert.equal(putRes.status, 200);
@@ -679,11 +680,27 @@ test('Display settings persist via /api/settings and /api/dashboard supports 304
       refreshIntervalSec: number;
       nightStartHour: number;
       nightEndHour: number;
+      defaultDinnerTime: string;
     };
     assert.equal(settings.displayTheme, 'night');
     assert.equal(settings.refreshIntervalSec, 300);
     assert.equal(settings.nightStartHour, 20);
     assert.equal(settings.nightEndHour, 8);
+    assert.equal(settings.defaultDinnerTime, '18:00');
+
+    // Menu extraction uses configured defaultDinnerTime and defaults to dinner
+    const extractRes = await fetch(`${base}/api/meals/extract-menu`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imageBase64: 'aGVsbG8td29ybGQ=', mimeType: 'image/jpeg' }),
+    });
+    assert.equal(extractRes.status, 200);
+    const extracted = (await extractRes.json()) as {
+      meals: Array<{ mealType: string; time: string }>;
+    };
+    assert.ok(extracted.meals.length > 0);
+    assert.equal(extracted.meals[0].mealType, 'dinner');
+    assert.equal(extracted.meals[0].time, '18:00');
 
     // First /api/dashboard fetch returns 200 + ETag + saved display config
     const first = await fetch(`${base}/api/dashboard`);

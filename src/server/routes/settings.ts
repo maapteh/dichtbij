@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { resolveAvatarForTelegramKey } from '../../bot/avatars.js';
 import {
   resolveActiveLanguage,
+  resolveDefaultDinnerTime,
   resolveDisplayTheme,
   resolveNightHours,
   resolveRecipientName,
@@ -31,6 +32,10 @@ const settingsSchema = z.object({
     .optional(),
   nightStartHour: z.number().int().min(0).max(23).optional(),
   nightEndHour: z.number().int().min(0).max(23).optional(),
+  defaultDinnerTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .optional(),
   videoCallEnabled: z.boolean().optional(),
   telegramAliases: z.array(telegramAliasEntrySchema).max(100).optional(),
   telegramUserAliases: z
@@ -69,6 +74,7 @@ export function createSettingsRouter(ctx: ApiRouteContext): Router {
       refreshIntervalSec: resolveRefreshIntervalSec(db),
       nightStartHour,
       nightEndHour,
+      defaultDinnerTime: resolveDefaultDinnerTime(db),
       videoCallEnabled: videoCall.enabled,
       telegramAliases,
       telegramUserAliases,
@@ -107,6 +113,9 @@ export function createSettingsRouter(ctx: ApiRouteContext): Router {
     }
     if (parsed.data.nightEndHour !== undefined) {
       db.setSetting('nightEndHour', String(parsed.data.nightEndHour));
+    }
+    if (parsed.data.defaultDinnerTime !== undefined) {
+      db.setSetting('defaultDinnerTime', parsed.data.defaultDinnerTime);
     }
     if (parsed.data.videoCallEnabled !== undefined) {
       db.setSetting('videoCallEnabled', parsed.data.videoCallEnabled ? 'true' : 'false');

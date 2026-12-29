@@ -43,6 +43,7 @@ export function buildMenuExtractionPrompt(input: ExtractWeeklyMenuInput): {
   user: string;
 } {
   const langName = input.language === 'nl' ? 'Dutch (Nederlands)' : 'English';
+  const defaultDinnerTime = input.defaultDinnerTime || '17:30';
   const weekDates: string[] = [];
   for (let i = 0; i < 7; i++) {
     const iso = addDaysToIsoDate(input.referenceDate, i);
@@ -53,13 +54,14 @@ export function buildMenuExtractionPrompt(input: ExtractWeeklyMenuInput): {
     'You extract structured evening dinners from a photo of a weekly menu.',
     `Output dish titles and descriptions in clear, simple ${langName} suitable for someone living with dementia.`,
     'Guidelines:',
-    '- Extract ONLY the evening dinner (main warm meal, mealType: "dinner") for each day. Skip breakfast, lunch, and snacks.',
+    '- Extract ONLY the evening dinner (main warm meal, mealType: "dinner") for each day. Skip meals explicitly labeled as breakfast, lunch, or snack.',
+    '- If the menu does NOT explicitly mention breakfast, lunch, or dinner, assume the listed meals are dinner (mealType: "dinner").',
     '- Expand abbreviations (e.g., "Aard." -> "Aardappelen", "Sp.bonen" -> "Sperziebonen") into friendly, readable dish names.',
     '- Put the main dish in "title" and any dessert or soup/side note in "description" (or leave "description" empty if none).',
     '- Match each day on the menu to the exact ISO date (YYYY-MM-DD).',
     `- Reference upcoming dates starting today: ${weekDates.join(', ')}.`,
     '- Use mealType: "dinner".',
-    '- Use 24-hour HH:MM format for time. If a time is not printed on the menu, default to "17:30".',
+    `- Use 24-hour HH:MM format for time. For dinner meals without a printed time on the menu (or as the default dinner time), use "${defaultDinnerTime}".`,
     '- Return ONLY valid JSON matching: {"meals": [{"date": "YYYY-MM-DD", "mealType": "dinner", "time": "HH:MM", "title": string, "description": string}], "notes": string}.',
   ].join('\n');
 

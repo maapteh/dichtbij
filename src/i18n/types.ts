@@ -180,6 +180,7 @@ export interface AdminUiStrings {
     refreshHints: Record<string, string>;
     nightStartLabel: string;
     nightEndLabel: string;
+    defaultDinnerTimeLabel: string;
     videoCallTitle: string;
     videoCallBetaBadge: string;
     videoCallSummary: string;
