@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import test from 'node:test';
 import { MockAIProvider } from '../ai/providers/mock.js';
 import { loadConfig } from '../config.js';
-import { MamaDatabase } from '../db/database.js';
+import { DichtbijDatabase } from '../db/database.js';
 import { seedDemoData } from '../db/seed.js';
 import { renderEinkPng } from '../display/einkPng.js';
 import { renderEinkSvg } from '../display/einkSvg.js';
@@ -16,7 +16,7 @@ test('Dashboard viewModel, e-ink SVG, and e-ink PNG render cleanly', () => {
     RECIPIENT_NAME: 'Mama',
     TIMEZONE: 'Europe/Amsterdam',
   });
-  const db = new MamaDatabase(':memory:');
+  const db = new DichtbijDatabase(':memory:');
   try {
     seedDemoData(db, { language: 'nl', timezone: config.timezone });
     const vm = buildDashboardViewModel(db, config);
@@ -53,7 +53,7 @@ test('Dashboard viewModel, e-ink SVG, and e-ink PNG render cleanly', () => {
 
 test('Food section shows all scheduled meals chronologically and only rolls over when another meal exists on the same day', () => {
   const config = loadConfig({ DISPLAY_LANGUAGE: 'nl', RECIPIENT_NAME: 'Mama', TIMEZONE: 'UTC' });
-  const db = new MamaDatabase(':memory:');
+  const db = new DichtbijDatabase(':memory:');
   try {
     db.saveMealsBatch([
       {
@@ -137,7 +137,7 @@ test('Food section shows all scheduled meals chronologically and only rolls over
 
 test('Activities support one-off dates, weekly repeats, isNow status, and auto-hide after endTime', () => {
   const config = loadConfig({ DISPLAY_LANGUAGE: 'nl', RECIPIENT_NAME: 'Mama', TIMEZONE: 'UTC' });
-  const db = new MamaDatabase(':memory:');
+  const db = new DichtbijDatabase(':memory:');
   try {
     // 2026-12-23 is Wednesday (weekday 3)
     db.addActivity({
@@ -207,7 +207,7 @@ test('HTTP server serves kiosk HTML, admin panel, dashboard JSON, and e-ink PNG'
     RECIPIENT_NAME: 'Mom',
     TIMEZONE: 'Europe/Amsterdam',
   });
-  const db = new MamaDatabase(':memory:');
+  const db = new DichtbijDatabase(':memory:');
   seedDemoData(db, { language: 'en', timezone: config.timezone });
   const ai = new MockAIProvider();
   const app = createServerApp({ db, config, ai, telegramEnabled: false });
@@ -479,7 +479,7 @@ test('DISPLAY_TOKEN protects kiosk, dashboard, e-ink, and schedule endpoints whi
     DISPLAY_TOKEN: 'secret-screen-key',
     ADMIN_TOKEN: 'secret-admin-key',
   });
-  const db = new MamaDatabase(':memory:');
+  const db = new DichtbijDatabase(':memory:');
   seedDemoData(db, { language: 'nl', timezone: config.timezone });
   const app = createServerApp({ db, config, ai: new MockAIProvider(), telegramEnabled: false });
 
@@ -533,7 +533,7 @@ test('DISPLAY_TOKEN protects kiosk, dashboard, e-ink, and schedule endpoints whi
 });
 
 test('Auth rate limiter blocks an IP with 429 after 10 failed token attempts', async () => {
-  const db = new MamaDatabase(':memory:');
+  const db = new DichtbijDatabase(':memory:');
   const config = loadConfig({
     AI_PROVIDER: 'mock',
     DISPLAY_LANGUAGE: 'nl',
@@ -587,7 +587,7 @@ test('Auth rate limiter blocks an IP with 429 after 10 failed token attempts', a
 });
 
 test('Message simplify & create APIs fall back to original text when AI provider throws', async () => {
-  const db = new MamaDatabase(':memory:');
+  const db = new DichtbijDatabase(':memory:');
   const config = loadConfig({
     AI_PROVIDER: 'mock',
     DISPLAY_LANGUAGE: 'nl',
@@ -644,7 +644,7 @@ test('Message simplify & create APIs fall back to original text when AI provider
 });
 
 test('Display settings persist via /api/settings and /api/dashboard supports 304 Not Modified', async () => {
-  const db = new MamaDatabase(':memory:');
+  const db = new DichtbijDatabase(':memory:');
   const config = loadConfig({
     AI_PROVIDER: 'mock',
     DISPLAY_LANGUAGE: 'nl',
@@ -725,7 +725,7 @@ test('Display settings persist via /api/settings and /api/dashboard supports 304
 });
 
 test('SSE /api/dashboard/stream pushes live updates immediately when DB changes', async () => {
-  const db = new MamaDatabase(':memory:');
+  const db = new DichtbijDatabase(':memory:');
   const config = loadConfig({
     AI_PROVIDER: 'mock',
     DISPLAY_LANGUAGE: 'nl',
@@ -792,7 +792,7 @@ test('SSE /api/dashboard/stream pushes live updates immediately when DB changes'
 });
 
 test('Opt-in private WebRTC video calling is disabled by default and works end-to-end when enabled', async () => {
-  const db = new MamaDatabase(':memory:');
+  const db = new DichtbijDatabase(':memory:');
   const config = loadConfig({
     AI_PROVIDER: 'mock',
     DISPLAY_LANGUAGE: 'nl',

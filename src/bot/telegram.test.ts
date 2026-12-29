@@ -97,8 +97,8 @@ test('shouldProcessMenuPhoto ignores casual family photos in groups but accepts 
   assert.equal(
     shouldProcessMenuPhoto({
       chatType: 'supergroup',
-      caption: '/menu@MamaFamilyBot',
-      botUsername: 'mamafamilybot',
+      caption: '/menu@DichtbijFamilyBot',
+      botUsername: 'dichtbijfamilybot',
     }),
     true,
   );
@@ -106,7 +106,7 @@ test('shouldProcessMenuPhoto ignores casual family photos in groups but accepts 
     shouldProcessMenuPhoto({
       chatType: 'supergroup',
       caption: '/menu@OtherBot',
-      botUsername: 'MamaFamilyBot',
+      botUsername: 'DichtbijFamilyBot',
     }),
     false,
   );

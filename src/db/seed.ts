@@ -1,9 +1,9 @@
 import { loadConfig, type SupportedLanguage } from '../config.js';
 import { addDaysToIsoDate, getZonedDateParts } from '../i18n/index.js';
-import { MamaDatabase, type CreateMealInput, type CreateVisitInput } from './database.js';
+import { DichtbijDatabase, type CreateMealInput, type CreateVisitInput } from './database.js';
 
 export function seedDemoData(
-  db: MamaDatabase,
+  db: DichtbijDatabase,
   options: { language: SupportedLanguage; timezone: string; force?: boolean; now?: Date },
 ): boolean {
   if (!options.force && !db.isEmpty()) {
@@ -186,7 +186,7 @@ const isDirectExecution =
   process.argv[1]?.endsWith('seed.ts') || process.argv[1]?.endsWith('seed.js');
 if (isDirectExecution) {
   const config = loadConfig();
-  const db = new MamaDatabase(config.databasePath);
+  const db = new DichtbijDatabase(config.databasePath);
   const seeded = seedDemoData(db, {
     language: config.displayLanguage,
     timezone: config.timezone,

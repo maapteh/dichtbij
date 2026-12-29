@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MamaDatabase } from './database.js';
+import { DichtbijDatabase } from './database.js';
 import { seedDemoData } from './seed.js';
 
-test('MamaDatabase CRUD for meals, visits, messages, and settings', () => {
-  const db = new MamaDatabase(':memory:');
+test('DichtbijDatabase CRUD for meals, visits, messages, and settings', () => {
+  const db = new DichtbijDatabase(':memory:');
   try {
     assert.equal(db.isEmpty(), true);
 
@@ -109,7 +109,7 @@ test('MamaDatabase CRUD for meals, visits, messages, and settings', () => {
 });
 
 test('seedDemoData populates empty DB once', () => {
-  const db = new MamaDatabase(':memory:');
+  const db = new DichtbijDatabase(':memory:');
   try {
     const first = seedDemoData(db, { language: 'nl', timezone: 'Europe/Amsterdam' });
     const second = seedDemoData(db, { language: 'nl', timezone: 'Europe/Amsterdam' });
@@ -124,7 +124,7 @@ test('seedDemoData populates empty DB once', () => {
 });
 
 test('pruneOldMeals removes meals older than cutoff date and keeps recent/future meals', () => {
-  const db = new MamaDatabase(':memory:');
+  const db = new DichtbijDatabase(':memory:');
   try {
     db.saveMealsBatch([
       { date: '2026-12-10', mealType: 'dinner', time: '17:30', title: 'Old meal' },

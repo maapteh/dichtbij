@@ -5,7 +5,7 @@ import {
   syncTelegramFamilyUsers,
 } from './bot/telegram.js';
 import { loadConfig } from './config.js';
-import { MamaDatabase } from './db/database.js';
+import { DichtbijDatabase } from './db/database.js';
 import { seedDemoData } from './db/seed.js';
 import { resolveActiveLanguage } from './display/viewModel.js';
 import { addDaysToIsoDate, getZonedDateParts } from './i18n/index.js';
@@ -13,7 +13,7 @@ import { createServerApp } from './server/app.js';
 
 async function main() {
   const config = loadConfig();
-  const db = new MamaDatabase(config.databasePath);
+  const db = new DichtbijDatabase(config.databasePath);
 
   if (config.seedDemoData && db.isEmpty()) {
     seedDemoData(db, {

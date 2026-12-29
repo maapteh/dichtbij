@@ -1,7 +1,7 @@
 import type { Request, RequestHandler } from 'express';
 import type { AIProvider } from '../../ai/index.js';
 import type { AppConfig } from '../../config.js';
-import type { MamaDatabase } from '../../db/database.js';
+import type { DichtbijDatabase } from '../../db/database.js';
 
 export interface SsePool {
   acquire(): (() => void) | null;
@@ -33,7 +33,7 @@ export function inferPublicBaseUrl(req: Request, config: AppConfig): string {
 }
 
 export interface ApiRouteContext {
-  db: MamaDatabase;
+  db: DichtbijDatabase;
   config: AppConfig;
   ai: AIProvider;
   avatarDir: string;

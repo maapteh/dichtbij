@@ -2,7 +2,7 @@ import { Router } from 'express';
 import type { AIProvider } from '../../ai/index.js';
 import { resolveAvatarDir } from '../../bot/avatars.js';
 import type { AppConfig } from '../../config.js';
-import type { MamaDatabase } from '../../db/database.js';
+import type { DichtbijDatabase } from '../../db/database.js';
 import { createRequireActiveCall, createRequireAdmin, createRequireDisplay } from '../auth.js';
 import type { AuthRateLimiter } from '../rateLimit.js';
 import { createActivitiesRouter } from './activities.js';
@@ -15,7 +15,7 @@ import { createSettingsRouter } from './settings.js';
 import { createVisitsRouter } from './visits.js';
 
 export function createApiRouter(deps: {
-  db: MamaDatabase;
+  db: DichtbijDatabase;
   config: AppConfig;
   ai: AIProvider;
   authRateLimiter: AuthRateLimiter;

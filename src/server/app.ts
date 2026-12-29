@@ -1,7 +1,7 @@
 import express, { type Express } from 'express';
 import type { AIProvider } from '../ai/index.js';
 import type { AppConfig } from '../config.js';
-import type { MamaDatabase } from '../db/database.js';
+import type { DichtbijDatabase } from '../db/database.js';
 import {
   buildDashboardViewModel,
   resolveActiveLanguage,
@@ -18,7 +18,7 @@ import { renderKioskPage } from './views/kiosk.js';
 export { isDisplayRequestAuthorized, safeTokenEqual } from './auth.js';
 
 export function createServerApp(deps: {
-  db: MamaDatabase;
+  db: DichtbijDatabase;
   config: AppConfig;
   ai: AIProvider;
   telegramEnabled: boolean;

@@ -165,7 +165,7 @@ function parseTelegramAliasItem(item: unknown): TelegramAliasEntry | null {
   return { telegramUser, displayName, synonyms };
 }
 
-export class MamaDatabase {
+export class DichtbijDatabase {
   private readonly db: DatabaseSync;
   private version = 1;
   private readonly changeListeners = new Set<() => void>();

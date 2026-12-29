@@ -3,7 +3,7 @@ import type { AppConfig, SupportedLanguage } from '../config.js';
 import type {
   ActiveCallRecord,
   ActivityRecord,
-  MamaDatabase,
+  DichtbijDatabase,
   MealRecord,
   MessageRecord,
   VisitRecord,
@@ -107,7 +107,7 @@ function timeToMinutes(hhmm: string): number {
 }
 
 export function resolveActiveLanguage(
-  db: MamaDatabase,
+  db: DichtbijDatabase,
   config: AppConfig,
   override?: string,
 ): SupportedLanguage {
@@ -117,11 +117,11 @@ export function resolveActiveLanguage(
   return config.displayLanguage;
 }
 
-export function resolveRecipientName(db: MamaDatabase, config: AppConfig): string {
+export function resolveRecipientName(db: DichtbijDatabase, config: AppConfig): string {
   return db.getSetting('recipientName')?.trim() || config.recipientName;
 }
 
-export function resolveDisplayTheme(db: MamaDatabase): DisplayThemePreference {
+export function resolveDisplayTheme(db: DichtbijDatabase): DisplayThemePreference {
   const saved = db.getSetting('displayTheme');
   if (
     saved === 'day' ||
@@ -135,7 +135,7 @@ export function resolveDisplayTheme(db: MamaDatabase): DisplayThemePreference {
   return 'auto';
 }
 
-export function resolveRefreshIntervalSec(db: MamaDatabase): number {
+export function resolveRefreshIntervalSec(db: DichtbijDatabase): number {
   const raw = db.getSetting('refreshIntervalSec');
   if (raw === null) return 60;
   const parsed = Number(raw);
@@ -146,7 +146,7 @@ export function resolveRefreshIntervalSec(db: MamaDatabase): number {
 }
 
 export function resolveNightHours(
-  db: MamaDatabase,
+  db: DichtbijDatabase,
   config: AppConfig,
 ): { nightStartHour: number; nightEndHour: number } {
   const rawStart = db.getSetting('nightStartHour');
@@ -164,14 +164,14 @@ export function resolveNightHours(
   return { nightStartHour, nightEndHour };
 }
 
-export function resolveVideoCallSettings(db: MamaDatabase): VideoCallSettings {
+export function resolveVideoCallSettings(db: DichtbijDatabase): VideoCallSettings {
   return {
     enabled: db.getSetting('videoCallEnabled') === 'true',
   };
 }
 
 export function buildDashboardViewModel(
-  db: MamaDatabase,
+  db: DichtbijDatabase,
   config: AppConfig,
   options?: {
     now?: Date;

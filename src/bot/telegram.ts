@@ -2,7 +2,7 @@ import { Bot, InlineKeyboard, InputFile, type Context } from 'grammy';
 import type { BotCommand, PhotoSize } from 'grammy/types';
 import { simplifyMessageResilient, type AIProvider, type ExtractedMeal } from '../ai/index.js';
 import type { AppConfig, SupportedLanguage } from '../config.js';
-import type { MamaDatabase } from '../db/database.js';
+import type { DichtbijDatabase } from '../db/database.js';
 import { renderEinkPng } from '../display/einkPng.js';
 import {
   buildDashboardViewModel,
@@ -113,7 +113,7 @@ export async function syncTelegramBotCommands(
  */
 export async function syncTelegramFamilyUsers(
   bot: Bot,
-  db: MamaDatabase,
+  db: DichtbijDatabase,
   config: AppConfig,
 ): Promise<void> {
   const chatId = config.telegram.familyChatId;
@@ -223,7 +223,7 @@ export function resolveTelegramSenderName(
 }
 
 export function createTelegramBot(deps: {
-  db: MamaDatabase;
+  db: DichtbijDatabase;
   config: AppConfig;
   ai: AIProvider;
 }): Bot | null {

@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { AppConfig } from '../config.js';
-import type { ActiveCallRecord, MamaDatabase } from '../db/database.js';
+import type { ActiveCallRecord, DichtbijDatabase } from '../db/database.js';
 import type { AuthRateLimiter } from './rateLimit.js';
 
 export function safeTokenEqual(provided: string, expected: string): boolean {
@@ -119,7 +119,7 @@ export function createRequireDisplay(opts: {
 }
 
 export function createRequireActiveCall(opts: {
-  db: MamaDatabase;
+  db: DichtbijDatabase;
   authRateLimiter: AuthRateLimiter;
   json: boolean;
 }): RequestHandler {
