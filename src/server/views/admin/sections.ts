@@ -465,7 +465,7 @@ export function renderSettingsView(
 
         <details class="beta-section" style="margin-top:12px;">
           <summary class="beta-summary">
-            <svg class="beta-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            <svg class="beta-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             <span class="beta-summary-text">
               <span class="beta-summary-title">${escapeHtml(ui.telegram.aliasesTitle)}</span>
               <span class="beta-summary-sub">${escapeHtml(ui.telegram.aliasesSummary)}</span>
@@ -475,18 +475,31 @@ export function renderSettingsView(
           <p class="muted" style="margin:10px 0 12px;">${escapeHtml(ui.telegram.aliasesDesc)}</p>
           <div class="row">
             <div>
+              <label for="alias-display-name">${escapeHtml(ui.telegram.displayLabel)}</label>
+              <input id="alias-display-name" placeholder="${escapeHtml(ui.telegram.displayPlaceholder)}" oninput="updateAliasPhotoPreview()" onkeydown="if(event.key==='Enter'){event.preventDefault();saveTelegramAlias();}" />
+            </div>
+            <div>
               <label for="alias-tg-user">${escapeHtml(ui.telegram.userLabel)}</label>
               <input id="alias-tg-user" list="tg-users-datalist" placeholder="${escapeHtml(ui.telegram.userPlaceholder)}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveTelegramAlias();}" />
               <datalist id="tg-users-datalist"></datalist>
-            </div>
-            <div>
-              <label for="alias-display-name">${escapeHtml(ui.telegram.displayLabel)}</label>
-              <input id="alias-display-name" placeholder="${escapeHtml(ui.telegram.displayPlaceholder)}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveTelegramAlias();}" />
             </div>
           </div>
           <div>
             <label for="alias-synonyms">${escapeHtml(ui.telegram.synonymsLabel)}</label>
             <input id="alias-synonyms" placeholder="${escapeHtml(ui.telegram.synonymsPlaceholder)}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveTelegramAlias();}" />
+          </div>
+          <div>
+            <label for="alias-photo-file">${escapeHtml(ui.telegram.photoLabel)}</label>
+            <div class="alias-photo-picker">
+              <img id="alias-photo-preview-img" class="alias-avatar hidden" alt="" />
+              <span id="alias-photo-preview-fallback" class="alias-avatar-fallback" aria-hidden="true">?</span>
+              <input id="alias-photo-file" type="file" accept="image/*" class="sr-only" onchange="onAliasPhotoSelected(this)" />
+              <button type="button" class="secondary icon-btn" onclick="document.getElementById('alias-photo-file').click()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                <span>${escapeHtml(ui.telegram.choosePhoto)}</span>
+              </button>
+              <button type="button" id="alias-photo-clear-btn" class="secondary hidden" onclick="clearAliasPhoto()">${escapeHtml(ui.telegram.removePhoto)}</button>
+            </div>
           </div>
           <div class="actions">
             <button type="button" id="alias-cancel-btn" class="secondary" style="display:none;" onclick="cancelEditAlias()">${escapeHtml(ui.common.cancelEdit)}</button>

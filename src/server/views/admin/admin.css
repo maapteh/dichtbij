@@ -1249,6 +1249,13 @@ button.danger.deleting .trash-icon {
   gap: 10px;
   min-width: 0;
 }
+.alias-photo-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
 .alias-avatar {
   width: 34px;
   height: 34px;

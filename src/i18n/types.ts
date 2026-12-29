@@ -205,9 +205,14 @@ export interface AdminUiStrings {
     userPlaceholder: string;
     displayLabel: string;
     displayPlaceholder: string;
+    photoLabel: string;
+    choosePhoto: string;
+    removePhoto: string;
+    uploadingPhoto: string;
     synonymsLabel: string;
     synonymsPlaceholder: string;
     synonymsPrefix: string;
+    telegramPrefix: string;
     saveAlias: string;
     aliasSaved: string;
     aliasEmpty: string;

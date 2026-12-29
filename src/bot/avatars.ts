@@ -1,9 +1,69 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Api, Context } from 'grammy';
 import type { TelegramAliasEntry, TelegramUserRecord } from '../db/database.js';
 
 const SAFE_AVATAR_FILENAME = /^[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp)$/i;
+const CUSTOM_AVATAR_PREFIX = 'custom-';
+export const MAX_CUSTOM_AVATAR_BYTES = 1_048_576; // 1 MB
+
+function detectImageExtension(buffer: Buffer): 'jpg' | 'png' | 'webp' | null {
+  if (buffer.length < 12) return null;
+  // JPEG: FF D8 FF
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return 'jpg';
+  }
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return 'png';
+  }
+  // WebP: RIFF....WEBP
+  if (
+    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return 'webp';
+  }
+  return null;
+}
+
+/**
+ * Validates image magic bytes and saves a custom uploaded avatar into `avatarDir`.
+ * Returns the local `/api/avatars/custom-...` URL, or null if invalid/too large.
+ */
+export function saveCustomAvatar(avatarDir: string, buffer: Buffer): string | null {
+  if (buffer.length === 0 || buffer.length > MAX_CUSTOM_AVATAR_BYTES) return null;
+  const ext = detectImageExtension(buffer);
+  if (!ext) return null;
+
+  const filename = `${CUSTOM_AVATAR_PREFIX}${crypto.randomBytes(8).toString('hex')}.${ext}`;
+  fs.mkdirSync(avatarDir, { recursive: true });
+  fs.writeFileSync(path.join(avatarDir, filename), buffer);
+  return `/api/avatars/${filename}`;
+}
+
+/**
+ * Safely deletes a previously uploaded custom avatar file (`custom-*`) from `avatarDir`.
+ */
+export function deleteCustomAvatarFile(avatarDir: string, avatarUrl: string): void {
+  const filename = extractAvatarFilename(avatarUrl);
+  if (!filename || !filename.startsWith(CUSTOM_AVATAR_PREFIX)) return;
+  try {
+    fs.unlinkSync(path.join(avatarDir, filename));
+  } catch {
+    // Ignore missing file errors
+  }
+}
 
 export function resolveAvatarDir(databasePath: string): string {
   if (databasePath === ':memory:') {
@@ -112,10 +172,27 @@ function normalizeAliasesInput(
   }));
 }
 
+export function resolveAvatarForEntry(
+  entry: TelegramAliasEntry,
+  telegramUsers: TelegramUserRecord[],
+  avatarDir?: string,
+): string {
+  if (entry.customAvatar) {
+    const filename = extractAvatarFilename(entry.customAvatar);
+    if (filename && (!avatarDir || fs.existsSync(path.join(avatarDir, filename)))) {
+      return entry.customAvatar;
+    }
+  }
+  if (entry.telegramUser) {
+    return resolveAvatarForTelegramKey(entry.telegramUser, telegramUsers, avatarDir);
+  }
+  return '';
+}
+
 /**
- * Resolves a person's canonical display name and local cached Telegram avatar by matching:
- * 1. Exact match against any configured alias's telegramUser, displayName, or synonyms,
- * 2. Unambiguous base-name match against alias displayNames (e.g. "Irene" -> "Irene (dochter)"),
+ * Resolves a person's canonical display name and local cached avatar by matching:
+ * 1. Exact match against any configured entry's telegramUser, displayName, or synonyms,
+ * 2. Unambiguous base-name match against entry displayNames (e.g. "Irene" -> "Irene (dochter)"),
  * 3. Direct match against known Telegram users or a numeric Telegram User ID.
  */
 export function resolvePersonByName(
@@ -146,8 +223,8 @@ export function resolvePersonByName(
       const tgKey = entry.telegramUser.trim().replace(/^@+/, '').toLowerCase();
       const disp = entry.displayName.trim().toLowerCase();
       const synMatch = entry.synonyms.some((s) => s.trim().toLowerCase() === target);
-      if (tgKey === target || disp === target || synMatch) {
-        const avatarUrl = resolveAvatarForTelegramKey(entry.telegramUser, telegramUsers, avatarDir);
+      if ((tgKey !== '' && tgKey === target) || disp === target || synMatch) {
+        const avatarUrl = resolveAvatarForEntry(entry, telegramUsers, avatarDir);
         return {
           displayName: entry.displayName,
           avatarUrl,
@@ -166,7 +243,7 @@ export function resolvePersonByName(
     });
     if (baseMatches.length === 1) {
       const entry = baseMatches[0];
-      const avatarUrl = resolveAvatarForTelegramKey(entry.telegramUser, telegramUsers, avatarDir);
+      const avatarUrl = resolveAvatarForEntry(entry, telegramUsers, avatarDir);
       return {
         displayName: entry.displayName,
         avatarUrl,

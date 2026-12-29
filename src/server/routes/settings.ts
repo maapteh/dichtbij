@@ -1,6 +1,12 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
-import { resolveAvatarForTelegramKey } from '../../bot/avatars.js';
+import {
+  deleteCustomAvatarFile,
+  extractAvatarFilename,
+  MAX_CUSTOM_AVATAR_BYTES,
+  resolveAvatarForEntry,
+  saveCustomAvatar,
+} from '../../bot/avatars.js';
 import {
   resolveActiveLanguage,
   resolveDefaultDinnerTime,
@@ -13,9 +19,22 @@ import {
 import type { ApiRouteContext } from './context.js';
 
 const telegramAliasEntrySchema = z.object({
-  telegramUser: z.string().trim().min(1).max(80),
+  telegramUser: z.string().trim().max(80).optional().default(''),
   displayName: z.string().trim().min(1).max(80),
   synonyms: z.array(z.string().trim().min(1).max(80)).max(30).optional().default([]),
+  customAvatar: z
+    .string()
+    .trim()
+    .max(120)
+    .refine((val) => val === '' || extractAvatarFilename(val) !== null, {
+      message: 'Invalid avatar URL.',
+    })
+    .optional()
+    .default(''),
+});
+
+const uploadAvatarSchema = z.object({
+  imageBase64: z.string().min(16).max(2_000_000),
 });
 
 const settingsSchema = z.object({
@@ -56,9 +75,10 @@ export function createSettingsRouter(ctx: ApiRouteContext): Router {
     const telegramUsers = db.listTelegramUsers();
     const aliasAvatars: Record<string, string> = {};
     for (const entry of telegramAliases) {
-      const avatar = resolveAvatarForTelegramKey(entry.telegramUser, telegramUsers, avatarDir);
+      const avatar = resolveAvatarForEntry(entry, telegramUsers, avatarDir);
       if (avatar) {
-        aliasAvatars[entry.telegramUser] = avatar;
+        const key = entry.telegramUser || entry.displayName;
+        aliasAvatars[key] = avatar;
       }
     }
     const { nightStartHour, nightEndHour } = resolveNightHours(db, config);
@@ -124,11 +144,39 @@ export function createSettingsRouter(ctx: ApiRouteContext): Router {
       }
     }
     if (parsed.data.telegramAliases !== undefined) {
-      db.setTelegramAliases(parsed.data.telegramAliases);
+      const previous = db.getTelegramAliases();
+      const saved = db.setTelegramAliases(parsed.data.telegramAliases);
+      const activeCustom = new Set(saved.map((e) => e.customAvatar).filter(Boolean));
+      for (const old of previous) {
+        if (old.customAvatar && !activeCustom.has(old.customAvatar)) {
+          deleteCustomAvatarFile(avatarDir, old.customAvatar);
+        }
+      }
     } else if (parsed.data.telegramUserAliases !== undefined) {
       db.setTelegramUserAliases(parsed.data.telegramUserAliases);
     }
     res.json(buildSettingsPayload());
+  });
+
+  // Upload a custom local avatar photo (admin-only, validated magic bytes, <= 1 MB decoded)
+  router.post('/avatars', requireAdmin, express.json({ limit: '2mb' }), (req, res) => {
+    const parsed = uploadAvatarSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: z.flattenError(parsed.error) });
+      return;
+    }
+    const cleanBase64 = parsed.data.imageBase64.replace(/^data:image\/[a-z+.-]+;base64,/i, '');
+    const buffer = Buffer.from(cleanBase64, 'base64');
+    if (buffer.length === 0 || buffer.length > MAX_CUSTOM_AVATAR_BYTES) {
+      res.status(400).json({ error: 'Avatar image must be between 1 byte and 1 MB.' });
+      return;
+    }
+    const avatarUrl = saveCustomAvatar(avatarDir, buffer);
+    if (!avatarUrl) {
+      res.status(400).json({ error: 'Unsupported image format. Please use JPG, PNG, or WebP.' });
+      return;
+    }
+    res.status(201).json({ avatarUrl });
   });
 
   return router;

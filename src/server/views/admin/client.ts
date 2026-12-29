@@ -23,7 +23,8 @@ export function renderAdminClientScript(
     let cachedActivities = [];
     let editingActivityId = null;
     let cachedAliases = [];
-    let editingAliasKey = null;
+    let editingAliasIdx = null;
+    let pendingAliasCustomAvatar = '';
     let isNightPreview = false;
     let activePreviewTab = 'eink';
     let activeOption = null;
@@ -539,6 +540,92 @@ export function renderAdminClientScript(
       }).join('');
     }
 
+    function updateAliasPhotoPreview() {
+      const img = document.getElementById('alias-photo-preview-img');
+      const fallback = document.getElementById('alias-photo-preview-fallback');
+      const clearBtn = document.getElementById('alias-photo-clear-btn');
+      const nameVal = (document.getElementById('alias-display-name') && document.getElementById('alias-display-name').value.trim()) || '';
+      if (fallback) fallback.textContent = (nameVal[0] || '?').toUpperCase();
+      if (pendingAliasCustomAvatar) {
+        if (img) {
+          img.src = withDisplayKey(pendingAliasCustomAvatar);
+          img.classList.remove('hidden');
+        }
+        if (fallback) fallback.classList.add('hidden');
+        if (clearBtn) clearBtn.classList.remove('hidden');
+      } else {
+        if (img) {
+          img.removeAttribute('src');
+          img.classList.add('hidden');
+        }
+        if (fallback) fallback.classList.remove('hidden');
+        if (clearBtn) clearBtn.classList.add('hidden');
+      }
+    }
+
+    function clearAliasPhoto() {
+      pendingAliasCustomAvatar = '';
+      const fileInput = document.getElementById('alias-photo-file');
+      if (fileInput) fileInput.value = '';
+      updateAliasPhotoPreview();
+    }
+
+    async function resizeAvatarFileToDataUrl(file) {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const size = 256;
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(dataUrl);
+            return;
+          }
+          const side = Math.min(img.width, img.height);
+          const sx = Math.floor((img.width - side) / 2);
+          const sy = Math.floor((img.height - side) / 2);
+          ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+          resolve(canvas.toDataURL('image/jpeg', 0.86));
+        };
+        img.onerror = reject;
+        img.src = dataUrl;
+      });
+    }
+
+    async function onAliasPhotoSelected(input) {
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      setStatus('alias-status', UI.telegram.uploadingPhoto, false);
+      try {
+        const resizedDataUrl = await resizeAvatarFileToDataUrl(file);
+        const res = await fetch('/api/avatars', {
+          method: 'POST',
+          headers: apiHeaders(),
+          body: JSON.stringify({ imageBase64: resizedDataUrl }),
+        });
+        if (!res.ok) {
+          setStatus('alias-status', await extractErrorText(res), true);
+          return;
+        }
+        const data = await res.json();
+        pendingAliasCustomAvatar = data.avatarUrl || '';
+        updateAliasPhotoPreview();
+        setStatus('alias-status', '', false);
+      } catch {
+        setStatus('alias-status', UI.status.requestFailed, true);
+      } finally {
+        input.value = '';
+      }
+    }
+
     function renderAliases(aliasesList, aliasAvatarsObj) {
       cachedAliases = Array.isArray(aliasesList) ? aliasesList : [];
       const avatars = aliasAvatarsObj || {};
@@ -549,14 +636,17 @@ export function renderAdminClientScript(
         return;
       }
       container.innerHTML = cachedAliases.map((entry, idx) => {
-        const tgKey = entry.telegramUser;
+        const tgKey = entry.telegramUser || '';
         const displayName = entry.displayName;
         const synonyms = Array.isArray(entry.synonyms) ? entry.synonyms : [];
-        const avatarPath = avatars[tgKey] || '';
+        const avatarPath = entry.customAvatar || avatars[tgKey || displayName] || '';
         const initial = (displayName.trim()[0] || tgKey.trim()[0] || 'F').toUpperCase();
         const avatarHtml = avatarPath
           ? '<img class="alias-avatar" src="' + esc(withDisplayKey(avatarPath)) + '" alt="" />'
           : '<span class="alias-avatar-fallback" aria-hidden="true">' + esc(initial) + '</span>';
+        const tgHtml = tgKey
+          ? '<div class="muted" style="font-size:0.8rem;">' + esc(UI.telegram.telegramPrefix) + ' @' + esc(tgKey) + '</div>'
+          : '';
         const synHtml = synonyms.length > 0
           ? '<div class="muted" style="font-size:0.8rem;">' + esc(UI.telegram.synonymsPrefix) + ' ' + esc(synonyms.join(', ')) + '</div>'
           : '';
@@ -565,7 +655,7 @@ export function renderAdminClientScript(
           : '<div class="muted" style="font-size:0.78rem;">' + esc(UI.telegram.aliasNoPhotoYet) + '</div>';
         return (
           '<div class="item"><div class="alias-row-main">' + avatarHtml +
-          '<div><div><strong>' + esc(tgKey) + '</strong> → ' + esc(displayName) + '</div>' + synHtml + hintHtml + '</div></div>' +
+          '<div><div><strong>' + esc(displayName) + '</strong></div>' + tgHtml + synHtml + hintHtml + '</div></div>' +
           '<div style="display:flex; gap:6px; flex-shrink:0;">' +
             '<button type="button" class="secondary row-edit-btn" onclick="startEditAlias(' + idx + ')">' + esc(UI.common.edit) + '</button>' +
             renderDeleteBtn('deleteTelegramAlias(' + idx + ', this)') +
@@ -577,23 +667,29 @@ export function renderAdminClientScript(
     function startEditAlias(idx) {
       const entry = cachedAliases[idx];
       if (!entry) return;
-      editingAliasKey = entry.telegramUser;
-      document.getElementById('alias-tg-user').value = entry.telegramUser;
+      editingAliasIdx = idx;
+      pendingAliasCustomAvatar = entry.customAvatar || '';
+      document.getElementById('alias-tg-user').value = entry.telegramUser || '';
       document.getElementById('alias-display-name').value = entry.displayName;
       document.getElementById('alias-synonyms').value = (entry.synonyms || []).join(', ');
       document.getElementById('alias-submit-btn').textContent = UI.common.saveChanges;
       document.getElementById('alias-cancel-btn').style.display = 'inline-block';
+      updateAliasPhotoPreview();
       setStatus('alias-status', '', false);
-      document.getElementById('alias-synonyms').focus();
+      document.getElementById('alias-display-name').focus();
     }
 
     function cancelEditAlias() {
-      editingAliasKey = null;
+      editingAliasIdx = null;
+      pendingAliasCustomAvatar = '';
       document.getElementById('alias-tg-user').value = '';
       document.getElementById('alias-display-name').value = '';
       document.getElementById('alias-synonyms').value = '';
+      const fileInput = document.getElementById('alias-photo-file');
+      if (fileInput) fileInput.value = '';
       document.getElementById('alias-submit-btn').textContent = UI.telegram.saveAlias;
       document.getElementById('alias-cancel-btn').style.display = 'none';
+      updateAliasPhotoPreview();
     }
 
     async function persistAliases(nextAliases) {
@@ -621,17 +717,22 @@ export function renderAdminClientScript(
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean);
-      if (!tgUser || !displayName) {
+      if (!displayName) {
         setStatus('alias-status', UI.telegram.aliasValidation, true);
         return;
       }
-      const oldLower = editingAliasKey ? editingAliasKey.toLowerCase() : null;
-      const newLower = tgUser.toLowerCase();
-      const next = cachedAliases.filter((entry) => {
-        const kl = entry.telegramUser.toLowerCase();
-        return kl !== oldLower && kl !== newLower;
+      const next = cachedAliases.filter((entry, idx) => {
+        if (editingAliasIdx !== null && idx === editingAliasIdx) return false;
+        if (tgUser && entry.telegramUser && entry.telegramUser.toLowerCase() === tgUser.toLowerCase()) return false;
+        if (!tgUser && !entry.telegramUser && entry.displayName.toLowerCase() === displayName.toLowerCase()) return false;
+        return true;
       });
-      next.push({ telegramUser: tgUser, displayName, synonyms });
+      next.push({
+        telegramUser: tgUser,
+        displayName,
+        synonyms,
+        customAvatar: pendingAliasCustomAvatar || '',
+      });
       const saved = await persistAliases(next);
       if (saved) {
         cancelEditAlias();
@@ -640,16 +741,12 @@ export function renderAdminClientScript(
     }
 
     function deleteTelegramAlias(idx, btn) {
-      const entry = cachedAliases[idx];
-      if (!entry) return;
+      if (!cachedAliases[idx]) return;
       runWithBinAnimation(btn, async () => {
-        const targetKey = entry.telegramUser;
-        if (editingAliasKey && editingAliasKey.toLowerCase() === targetKey.toLowerCase()) {
+        if (editingAliasIdx === idx) {
           cancelEditAlias();
         }
-        const next = cachedAliases.filter(
-          (item) => item.telegramUser.toLowerCase() !== targetKey.toLowerCase(),
-        );
+        const next = cachedAliases.filter((_, i) => i !== idx);
         await persistAliases(next);
         setStatus('alias-status', '', false);
       });

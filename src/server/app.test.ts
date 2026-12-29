@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import type { AddressInfo } from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import { MockAIProvider } from '../ai/providers/mock.js';
 import { loadConfig } from '../config.js';
@@ -888,5 +891,116 @@ test('Opt-in private WebRTC video calling is disabled by default and works end-t
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     db.close();
+  }
+});
+
+test('Custom uploaded avatars work for non-Telegram family members and clean up on removal', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dichtbij-custom-avatar-'));
+  const dbPath = path.join(tmpDir, 'test.sqlite');
+  const db = new DichtbijDatabase(dbPath);
+  const config = loadConfig({
+    DATABASE_PATH: dbPath,
+    DISPLAY_LANGUAGE: 'nl',
+    RECIPIENT_NAME: 'Mama',
+    TIMEZONE: 'Europe/Amsterdam',
+  });
+  const app = createServerApp({ db, ai: new MockAIProvider(), config, telegramEnabled: false });
+
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve) => server.once('listening', resolve));
+  const { port } = server.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}`;
+
+  // Valid minimal 1x1 PNG
+  const tinyPngBase64 =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=';
+
+  try {
+    // Rejects non-image payload
+    const badRes = await fetch(`${base}/api/avatars`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        imageBase64: Buffer.from('not-an-image-at-all-12345').toString('base64'),
+      }),
+    });
+    assert.equal(badRes.status, 400);
+
+    // Uploads valid PNG custom avatar
+    const uploadRes = await fetch(`${base}/api/avatars`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imageBase64: tinyPngBase64 }),
+    });
+    assert.equal(uploadRes.status, 201);
+    const { avatarUrl } = (await uploadRes.json()) as { avatarUrl: string };
+    assert.match(avatarUrl, /^\/api\/avatars\/custom-[a-f0-9]+\.png$/);
+
+    // Avatar is served via /api/avatars/:filename
+    const imgRes = await fetch(`${base}${avatarUrl}`);
+    assert.equal(imgRes.status, 200);
+    assert.equal(imgRes.headers.get('content-type'), 'image/png');
+
+    // Save non-Telegram person with custom avatar & synonym
+    const saveRes = await fetch(`${base}/api/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        telegramAliases: [
+          {
+            telegramUser: '',
+            displayName: 'Oom Jan',
+            synonyms: ['Jan'],
+            customAvatar: avatarUrl,
+          },
+        ],
+      }),
+    });
+    assert.equal(saveRes.status, 200);
+    const saved = (await saveRes.json()) as {
+      telegramAliases: Array<{
+        telegramUser: string;
+        displayName: string;
+        synonyms: string[];
+        customAvatar?: string;
+      }>;
+      aliasAvatars: Record<string, string>;
+    };
+    assert.equal(saved.telegramAliases.length, 1);
+    assert.equal(saved.telegramAliases[0]?.telegramUser, '');
+    assert.equal(saved.telegramAliases[0]?.customAvatar, avatarUrl);
+    assert.equal(saved.aliasAvatars['Oom Jan'], avatarUrl);
+
+    // Visit matching synonym resolves the custom avatar automatically on /api/dashboard
+    const dashNow = (await (await fetch(`${base}/api/dashboard`)).json()) as { dateIso: string };
+    const visitRes = await fetch(`${base}/api/visits`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        date: dashNow.dateIso,
+        time: '15:00',
+        visitorName: 'Jan',
+        note: 'Koffie drinken',
+      }),
+    });
+    assert.equal(visitRes.status, 201);
+
+    const dash = (await (await fetch(`${base}/api/dashboard`)).json()) as {
+      todayVisits: Array<{ visitorName: string; visitorAvatar: string }>;
+    };
+    assert.equal(dash.todayVisits[0]?.visitorAvatar, avatarUrl);
+
+    // Removing the person cleans up the orphaned custom avatar file
+    const clearRes = await fetch(`${base}/api/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ telegramAliases: [] }),
+    });
+    assert.equal(clearRes.status, 200);
+    assert.equal((await fetch(`${base}${avatarUrl}`)).status, 404);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    db.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });

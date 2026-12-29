@@ -54,9 +54,9 @@ export function createServerApp(deps: {
   const requireActiveCallPage = createRequireActiveCall({ db, authRateLimiter, json: false });
   const defaultJsonParser = express.json({ limit: '256kb' });
 
-  // Keep global JSON limit tight (256 KB); 15 MB menu photo uploads are parsed only AFTER requireAdmin
+  // Keep global JSON limit tight (256 KB); larger image uploads are parsed only AFTER requireAdmin
   app.use((req, res, next) => {
-    if (req.path === '/api/meals/extract-menu') {
+    if (req.path === '/api/meals/extract-menu' || req.path === '/api/avatars') {
       next();
       return;
     }

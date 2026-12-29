@@ -65,6 +65,7 @@ export interface TelegramAliasEntry {
   telegramUser: string;
   displayName: string;
   synonyms: string[];
+  customAvatar?: string;
 }
 
 export interface ActiveCallRecord {
@@ -144,13 +145,21 @@ function requireRow<T>(row: T | null | undefined, label: string): T {
   return row;
 }
 
+const SAFE_CUSTOM_AVATAR_URL = /^\/api\/avatars\/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp)$/i;
+
+function sanitizeCustomAvatarUrl(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  return SAFE_CUSTOM_AVATAR_URL.test(trimmed) ? trimmed : '';
+}
+
 function parseTelegramAliasItem(item: unknown): TelegramAliasEntry | null {
   if (!item || typeof item !== 'object') return null;
   const rec = item as Record<string, unknown>;
   const telegramUser =
     typeof rec.telegramUser === 'string' ? rec.telegramUser.trim().replace(/^@+/, '') : '';
   const displayName = typeof rec.displayName === 'string' ? rec.displayName.trim() : '';
-  if (!telegramUser || !displayName) return null;
+  if (!displayName) return null;
 
   const rawSyns = Array.isArray(rec.synonyms) ? rec.synonyms : [];
   const synonyms = Array.from(
@@ -162,7 +171,10 @@ function parseTelegramAliasItem(item: unknown): TelegramAliasEntry | null {
         .map((s) => [s.toLowerCase(), s]),
     ).values(),
   );
-  return { telegramUser, displayName, synonyms };
+  const customAvatar = sanitizeCustomAvatarUrl(rec.customAvatar);
+  return customAvatar
+    ? { telegramUser, displayName, synonyms, customAvatar }
+    : { telegramUser, displayName, synonyms };
 }
 
 export class DichtbijDatabase {
@@ -440,23 +452,31 @@ export class DichtbijDatabase {
     for (const entry of entries) {
       const telegramUser = entry.telegramUser.trim().replace(/^@+/, '');
       const displayName = entry.displayName.trim();
-      if (!telegramUser || !displayName) continue;
+      if (!displayName) continue;
       const synMap = new Map<string, string>();
       for (const rawSyn of entry.synonyms ?? []) {
         const clean = rawSyn.trim();
         if (!clean) continue;
         synMap.set(clean.toLowerCase(), clean);
       }
-      dedup.set(telegramUser.toLowerCase(), {
+      const customAvatar = sanitizeCustomAvatarUrl(entry.customAvatar);
+      const key = telegramUser
+        ? `tg:${telegramUser.toLowerCase()}`
+        : `name:${displayName.toLowerCase()}`;
+      const record: TelegramAliasEntry = {
         telegramUser,
         displayName,
         synonyms: Array.from(synMap.values()),
-      });
+        ...(customAvatar ? { customAvatar } : {}),
+      };
+      dedup.set(key, record);
     }
     const cleanList = Array.from(dedup.values());
     const legacyRecord: Record<string, string> = {};
     for (const item of cleanList) {
-      legacyRecord[item.telegramUser] = item.displayName;
+      if (item.telegramUser) {
+        legacyRecord[item.telegramUser] = item.displayName;
+      }
     }
     this.setSetting('telegramAliases', JSON.stringify(cleanList));
     this.setSetting('telegramUserAliases', JSON.stringify(legacyRecord));
@@ -500,6 +520,7 @@ export class DichtbijDatabase {
         telegramUser: cleanKey,
         displayName: cleanVal,
         synonyms: prev?.synonyms ?? [],
+        ...(prev?.customAvatar ? { customAvatar: prev.customAvatar } : {}),
       });
     }
     const saved = this.setTelegramAliases(entries);
