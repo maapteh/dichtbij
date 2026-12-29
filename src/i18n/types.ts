@@ -227,6 +227,7 @@ export interface AdminUiStrings {
     foundMeals: string;
     saveExtracted: string;
     activityValidation: string;
+    missingFieldsPrefix: string;
     requestFailed: string;
   };
 }

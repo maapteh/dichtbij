@@ -51,6 +51,54 @@ export function renderAdminClientScript(
       el.setAttribute('role', isError ? 'alert' : 'status');
     }
 
+    function clearFieldError(el) {
+      if (!el || !el.classList) return;
+      el.classList.remove('is-invalid');
+      el.removeAttribute('aria-invalid');
+      el.removeAttribute('aria-describedby');
+    }
+
+    function validateRequiredFields(statusId, fields) {
+      const missing = [];
+      let firstEl = null;
+      for (const item of fields) {
+        const el = document.getElementById(item.id);
+        const val = el ? String(el.value || '').trim() : '';
+        const isEmpty = !val;
+        if (el) {
+          el.classList.toggle('is-invalid', isEmpty);
+          if (isEmpty) {
+            el.setAttribute('aria-invalid', 'true');
+            el.setAttribute('aria-describedby', statusId);
+            if (!firstEl) firstEl = el;
+          } else {
+            el.removeAttribute('aria-invalid');
+            el.removeAttribute('aria-describedby');
+          }
+        }
+        if (isEmpty) missing.push(item.label);
+      }
+      if (missing.length > 0) {
+        setStatus(statusId, UI.status.missingFieldsPrefix + ' ' + missing.join(', '), true);
+        if (firstEl) firstEl.focus();
+        return false;
+      }
+      return true;
+    }
+
+    document.addEventListener('input', (ev) => {
+      const t = ev.target;
+      if (t && t.classList && t.classList.contains('is-invalid') && String(t.value || '').trim()) {
+        clearFieldError(t);
+      }
+    });
+    document.addEventListener('change', (ev) => {
+      const t = ev.target;
+      if (t && t.classList && t.classList.contains('is-invalid') && String(t.value || '').trim()) {
+        clearFieldError(t);
+      }
+    });
+
     async function extractErrorText(res) {
       try {
         const data = await res.json();
@@ -328,7 +376,7 @@ export function renderAdminClientScript(
         return (
           '<div class="item"><div><strong>' + esc(when) + ' · ' + esc(a.startTime) + '–' + esc(a.endTime) + '</strong> — ' + esc(a.title) +
           (a.location ? ' <span class="muted">(' + esc(a.location) + ')</span>' : '') + '</div>' +
-          '<div style="display:flex; gap:6px; flex-shrink:0;">' +
+          '<div class="item-actions">' +
             '<button type="button" class="secondary row-edit-btn" onclick="startEditActivity(' + Number(a.id) + ')">' + esc(UI.common.edit) + '</button>' +
             renderDeleteBtn('deleteActivity(' + Number(a.id) + ', this)') +
           '</div></div>'
@@ -339,7 +387,8 @@ export function renderAdminClientScript(
     async function previewSimplify() {
       const senderName = document.getElementById('msg-sender').value.trim() || 'Family';
       const rawText = document.getElementById('msg-raw').value.trim();
-      if (!rawText) return;
+      if (!validateRequiredFields('msg-status', [{ id: 'msg-raw', label: UI.nav.msgTitle }])) return;
+      setStatus('msg-status', '', false);
       const box = document.getElementById('simplify-preview');
       box.classList.add('visible');
       box.innerHTML = UI.status.simplifying;
@@ -362,7 +411,7 @@ export function renderAdminClientScript(
     async function publishMessage(simplify) {
       const senderName = document.getElementById('msg-sender').value.trim() || 'Family';
       const rawText = document.getElementById('msg-raw').value.trim();
-      if (!rawText) return;
+      if (!validateRequiredFields('msg-status', [{ id: 'msg-raw', label: UI.nav.msgTitle }])) return;
       setStatus('msg-status', '', false);
       try {
         localStorage.setItem(SENDER_KEY, senderName);
@@ -396,7 +445,15 @@ export function renderAdminClientScript(
       const visitorName = document.getElementById('visit-name').value.trim();
       const relationship = document.getElementById('visit-rel').value.trim();
       const note = document.getElementById('visit-note').value.trim();
-      if (!date || !time || !visitorName) return;
+      if (
+        !validateRequiredFields('visit-status', [
+          { id: 'visit-date', label: UI.common.date },
+          { id: 'visit-time', label: UI.common.time },
+          { id: 'visit-name', label: UI.visits.visitorName },
+        ])
+      ) {
+        return;
+      }
       setStatus('visit-status', '', false);
       const res = await fetch('/api/visits', {
         method: 'POST',
@@ -438,7 +495,15 @@ export function renderAdminClientScript(
       const time = document.getElementById('meal-time').value;
       const title = document.getElementById('meal-title').value.trim();
       const description = document.getElementById('meal-desc').value.trim();
-      if (!date || !time || !title) return;
+      if (
+        !validateRequiredFields('meal-status', [
+          { id: 'meal-date', label: UI.common.date },
+          { id: 'meal-time', label: UI.common.time },
+          { id: 'meal-title', label: UI.meals.dish },
+        ])
+      ) {
+        return;
+      }
       setStatus('meal-status', '', false);
       const res = await fetch('/api/meals', {
         method: 'POST',
@@ -656,7 +721,7 @@ export function renderAdminClientScript(
         return (
           '<div class="item"><div class="alias-row-main">' + avatarHtml +
           '<div><div><strong>' + esc(displayName) + '</strong></div>' + tgHtml + synHtml + hintHtml + '</div></div>' +
-          '<div style="display:flex; gap:6px; flex-shrink:0;">' +
+          '<div class="item-actions">' +
             '<button type="button" class="secondary row-edit-btn" onclick="startEditAlias(' + idx + ')">' + esc(UI.common.edit) + '</button>' +
             renderDeleteBtn('deleteTelegramAlias(' + idx + ', this)') +
           '</div></div>'
@@ -717,8 +782,7 @@ export function renderAdminClientScript(
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean);
-      if (!displayName) {
-        setStatus('alias-status', UI.telegram.aliasValidation, true);
+      if (!validateRequiredFields('alias-status', [{ id: 'alias-display-name', label: UI.telegram.displayLabel }])) {
         return;
       }
       const next = cachedAliases.filter((entry, idx) => {
@@ -837,6 +901,13 @@ export function renderAdminClientScript(
 
     async function saveSettings() {
       const recipientName = document.getElementById('setting-name').value.trim();
+      if (
+        !validateRequiredFields('settings-status', [
+          { id: 'setting-name', label: UI.settings.recipientName },
+        ])
+      ) {
+        return;
+      }
       const language = document.getElementById('setting-lang').value;
       const rawSkin = document.getElementById('setting-skin').value;
       const adminSkin = rawSkin === 'warm' || rawSkin === 'calm' ? rawSkin : 'default';
@@ -911,7 +982,15 @@ export function renderAdminClientScript(
       const startTime = document.getElementById('act-start').value;
       const endTime = document.getElementById('act-end').value;
       const repeatDays = Array.from(document.querySelectorAll('input[name="act-day"]:checked')).map((el) => Number(el.value));
-      if (!title || !startTime || !endTime) return;
+      const actRequired = [
+        { id: 'act-title', label: UI.activities.title },
+        { id: 'act-start', label: UI.activities.startTime },
+        { id: 'act-end', label: UI.activities.endTime },
+      ];
+      if (repeatDays.length === 0) {
+        actRequired.push({ id: 'act-date', label: UI.activities.singleDate });
+      }
+      if (!validateRequiredFields('activity-status', actRequired)) return;
       setStatus('activity-status', '', false);
       const isEdit = editingActivityId !== null;
       const url = isEdit ? '/api/activities/' + editingActivityId : '/api/activities';

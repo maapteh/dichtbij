@@ -197,12 +197,12 @@ export function renderMessagesView(ui: AdminUiStrings): string {
         <input id="msg-sender" placeholder="${escapeHtml(ui.messages.senderPlaceholder)}" />
         <label for="msg-raw">${escapeHtml(ui.messages.label)}</label>
         <textarea id="msg-raw" placeholder="${escapeHtml(ui.messages.placeholder)}"></textarea>
+        <div id="msg-status" class="status-msg" role="status"></div>
         <div class="actions">
           <button type="button" class="secondary" onclick="previewSimplify()">${escapeHtml(ui.messages.previewAi)}</button>
           <button type="button" class="secondary" onclick="publishMessage(false)">${escapeHtml(ui.messages.showExact)}</button>
           <button type="button" onclick="publishMessage(true)">${escapeHtml(ui.messages.simplifyShow)}</button>
         </div>
-        <div id="msg-status" class="status-msg" role="status"></div>
         <div id="simplify-preview" class="preview-box" aria-live="polite"></div>
         <div id="active-messages" class="item-list"></div>
       </div>`;
@@ -236,10 +236,10 @@ export function renderVisitsView(vm: DashboardViewModel, ui: AdminUiStrings): st
         </div>
         <label for="visit-note">${escapeHtml(ui.visits.calmNote)}</label>
         <input id="visit-note" placeholder="${escapeHtml(ui.visits.notePlaceholder)}" />
+        <div id="visit-status" class="status-msg" role="status"></div>
         <div class="actions">
           <button type="button" onclick="addVisit()">${escapeHtml(ui.visits.addVisit)}</button>
         </div>
-        <div id="visit-status" class="status-msg" role="status"></div>
         <div id="visit-items" class="item-list"></div>
       </div>`;
 }
@@ -286,11 +286,11 @@ export function renderActivitiesView(vm: DashboardViewModel, ui: AdminUiStrings)
           <label class="weekday-chip"><input type="checkbox" name="act-day" value="6" /> ${escapeHtml(ui.activities.dayNames[6])}</label>
           <label class="weekday-chip"><input type="checkbox" name="act-day" value="0" /> ${escapeHtml(ui.activities.dayNames[0])}</label>
         </div>
+        <div id="activity-status" class="status-msg" role="status"></div>
         <div class="actions">
           <button type="button" id="act-cancel-btn" class="secondary" style="display:none;" onclick="cancelEditActivity()">${escapeHtml(ui.common.cancelEdit)}</button>
           <button type="button" id="act-submit-btn" onclick="saveActivity()">${escapeHtml(ui.activities.addActivity)}</button>
         </div>
-        <div id="activity-status" class="status-msg" role="status"></div>
         <div id="activity-items" class="item-list"></div>
       </div>`;
 }
@@ -337,10 +337,10 @@ export function renderMenuView(vm: DashboardViewModel, ui: AdminUiStrings): stri
         <input id="meal-title" placeholder="${escapeHtml(ui.meals.dishPlaceholder)}" />
         <label for="meal-desc">${escapeHtml(ui.meals.dessert)}</label>
         <input id="meal-desc" placeholder="${escapeHtml(ui.meals.dessertPlaceholder)}" />
+        <div id="meal-status" class="status-msg" role="status"></div>
         <div class="actions">
           <button type="button" onclick="addMeal()">${escapeHtml(ui.meals.saveMeal)}</button>
         </div>
-        <div id="meal-status" class="status-msg" role="status"></div>
         <div id="meal-items" class="item-list"></div>
       </div>`;
 }
@@ -422,10 +422,10 @@ export function renderSettingsView(
           </div>
         </div>
 
+        <div id="settings-status" class="status-msg" role="status"></div>
         <div class="actions">
           <button type="button" onclick="saveSettings()">${escapeHtml(ui.settings.saveSettings)}</button>
         </div>
-        <div id="settings-status" class="status-msg" role="status"></div>
 
         <hr class="sub-divider" />
 
@@ -501,11 +501,11 @@ export function renderSettingsView(
               <button type="button" id="alias-photo-clear-btn" class="secondary hidden" onclick="clearAliasPhoto()">${escapeHtml(ui.telegram.removePhoto)}</button>
             </div>
           </div>
+          <div id="alias-status" class="status-msg" role="status"></div>
           <div class="actions">
             <button type="button" id="alias-cancel-btn" class="secondary" style="display:none;" onclick="cancelEditAlias()">${escapeHtml(ui.common.cancelEdit)}</button>
             <button type="button" id="alias-submit-btn" onclick="saveTelegramAlias()">${escapeHtml(ui.telegram.saveAlias)}</button>
           </div>
-          <div id="alias-status" class="status-msg" role="status"></div>
           <div id="alias-items" class="item-list"></div>
         </details>
 

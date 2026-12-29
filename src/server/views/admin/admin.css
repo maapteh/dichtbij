@@ -414,9 +414,10 @@ body[data-skin='calm'].dark-mode {
 }
 
 body[data-skin='calm'] .btn-row button,
-body[data-skin='calm'] input,
+body[data-skin='calm'] input:not([type='checkbox']):not([type='file']),
 body[data-skin='calm'] select {
   min-height: 52px;
+  height: 52px;
   font-size: 1rem;
 }
 body[data-skin='calm'] .option-row {
@@ -996,6 +997,8 @@ input,
 select,
 textarea {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding: 10px 12px;
   border: 1.5px solid var(--border-input);
   border-radius: var(--radius-input);
@@ -1008,6 +1011,26 @@ input:not([type='checkbox']):not([type='file']),
 select {
   min-height: 44px;
   height: 44px;
+}
+input.is-invalid,
+select.is-invalid,
+textarea.is-invalid {
+  border-color: var(--status-error);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--status-error) 20%, transparent);
+}
+input[type='date'],
+input[type='time'] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  line-height: 1.2;
+}
+input[type='date']::-webkit-date-and-time-value,
+input[type='time']::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
 }
 select {
   appearance: none;
@@ -1029,8 +1052,11 @@ textarea {
 }
 .row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 10px;
+}
+.row > div {
+  min-width: 0;
 }
 .row-wide {
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -1187,6 +1213,11 @@ button.danger.deleting .trash-icon {
   background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
 }
+.item-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
 .alias-row-main {
   display: flex;
   align-items: center;
@@ -1249,14 +1280,20 @@ button.danger.deleting .trash-icon {
   margin: 0;
 }
 .status-msg {
-  margin-top: 10px;
+  margin-top: 12px;
   font-size: 0.88rem;
   font-weight: 700;
   color: var(--status-info);
-  min-height: 1.2em;
+}
+.status-msg:empty {
+  display: none;
 }
 .status-msg.is-error {
   color: var(--status-error);
+  padding: 10px 12px;
+  border-radius: var(--radius-input);
+  border: 1.5px solid var(--status-error);
+  background: var(--bg-surface);
 }
 .hidden {
   display: none !important;
@@ -1431,6 +1468,23 @@ body[data-skin='warm']:not(.dark-mode) .lang-btn.is-active {
   }
   .beta-section:has(> .beta-summary:focus-visible) {
     outline-offset: -3px;
+  }
+  .item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .item > button.danger,
+  .item > .item-actions {
+    align-self: flex-end;
+  }
+}
+
+@media (max-width: 640px) {
+  .row,
+  .row-wide {
+    grid-template-columns: 1fr;
+    gap: 0;
   }
 }
 

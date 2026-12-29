@@ -183,8 +183,10 @@ export function nlAdmin(recipientName: string): AdminUiStrings {
       scanningMenu: 'Foto uitlezen met AI...',
       foundMeals: 'maaltijden gevonden',
       saveExtracted: 'Gevonden menu opslaan',
-      activityValidation: 'Zorg dat de eindtijd na de begintijd ligt en kies een datum of weekdag.',
-      requestFailed: 'Er ging iets mis bij het opslaan. Probeer het opnieuw.',
+      activityValidation:
+        'Kies alstublieft een eindtijd na de begintijd en selecteer een datum of weekdag.',
+      missingFieldsPrefix: 'Vul alstublieft eerst in:',
+      requestFailed: 'Er ging iets mis bij het opslaan. Probeer het alstublieft opnieuw.',
     },
   };
 }

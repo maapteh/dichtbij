@@ -184,7 +184,8 @@ export function enAdmin(recipientName: string): AdminUiStrings {
       foundMeals: 'meals found',
       saveExtracted: 'Save Extracted Menu',
       activityValidation:
-        'Make sure end time is after start time and select a date or at least one weekday.',
+        'Please choose an end time after the start time and select a date or at least one weekday.',
+      missingFieldsPrefix: 'Please fill in the following first:',
       requestFailed: 'Something went wrong while saving. Please try again.',
     },
   };
