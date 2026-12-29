@@ -31,7 +31,7 @@ export function nlAdmin(recipientName: string): AdminUiStrings {
     nav: {
       optionsTitle: 'Wat wil je aanpassen?',
       optionsSub: 'Kies een onderdeel — het scherm links werkt direct mee.',
-      backToAll: 'Alle opties',
+      backToAll: 'Terug',
       countActive: 'actief',
       countPlanned: 'gepland',
       countSaved: 'opgeslagen',

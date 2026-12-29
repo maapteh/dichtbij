@@ -31,7 +31,7 @@ export function enAdmin(recipientName: string): AdminUiStrings {
     nav: {
       optionsTitle: 'What would you like to update?',
       optionsSub: 'Choose an item — the live preview on the left updates immediately.',
-      backToAll: 'All options',
+      backToAll: 'Back',
       countActive: 'active',
       countPlanned: 'planned',
       countSaved: 'saved',
