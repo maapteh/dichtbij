@@ -4,6 +4,7 @@ export const nlCall: CallTranslations = {
   pageTitle: (recipientName) => `Videogesprek met ${recipientName}`,
   waiting: (recipientName) => `Wachten tot ${recipientName} opneemt...`,
   connected: (recipientName) => `Verbonden met ${recipientName}`,
+  noAnswer: (recipientName) => `${recipientName} heeft niet opgenomen. Probeer het later nog eens.`,
   ended: 'Gesprek beëindigd. Je kunt dit tabblad sluiten.',
   mute: 'Dempen',
   unmute: 'Geluid aan',
@@ -15,6 +16,7 @@ export const nlCall: CallTranslations = {
   captionsError: 'Lokale ondertiteling kon niet worden gestart.',
   captionsUnsupported: 'Live ondertiteling wordt niet ondersteund in deze browser.',
   hangup: 'Ophangen',
+  closeWindow: 'Sluiten',
   permissionError: 'Geef toegang tot camera en microfoon om te videobellen.',
   kiosk: {
     answer: 'Opnemen',

@@ -265,6 +265,7 @@ export interface CallTranslations {
   pageTitle: (recipientName: string) => string;
   waiting: (recipientName: string) => string;
   connected: (recipientName: string) => string;
+  noAnswer: (recipientName: string) => string;
   ended: string;
   mute: string;
   unmute: string;
@@ -276,6 +277,7 @@ export interface CallTranslations {
   captionsError: string;
   captionsUnsupported: string;
   hangup: string;
+  closeWindow: string;
   permissionError: string;
   kiosk: {
     answer: string;

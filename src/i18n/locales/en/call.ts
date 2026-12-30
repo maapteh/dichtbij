@@ -4,6 +4,7 @@ export const enCall: CallTranslations = {
   pageTitle: (recipientName) => `Video call with ${recipientName}`,
   waiting: (recipientName) => `Waiting for ${recipientName} to answer...`,
   connected: (recipientName) => `Connected with ${recipientName}`,
+  noAnswer: (recipientName) => `${recipientName} didn't pick up. Try again later.`,
   ended: 'Call ended. You can close this tab.',
   mute: 'Mute',
   unmute: 'Unmute',
@@ -15,6 +16,7 @@ export const enCall: CallTranslations = {
   captionsError: 'Could not start on-device captions.',
   captionsUnsupported: 'Live captions are not supported in this browser.',
   hangup: 'Hang up',
+  closeWindow: 'Close',
   permissionError: 'Please allow camera and microphone access to start the video call.',
   kiosk: {
     answer: 'Answer',

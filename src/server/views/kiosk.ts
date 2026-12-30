@@ -1052,6 +1052,7 @@ export function renderKioskPage(
     let currentCallId = null;
     let ringAudioCtx = null;
     let ringInterval = null;
+    let ringStopTimer = null;
     let callPc = null;
     let callStream = null;
     let callSignalEs = null;
@@ -1093,6 +1094,10 @@ export function renderKioskPage(
       if (ringInterval) {
         clearInterval(ringInterval);
         ringInterval = null;
+      }
+      if (ringStopTimer) {
+        clearTimeout(ringStopTimer);
+        ringStopTimer = null;
       }
     }
 
@@ -1233,6 +1238,10 @@ export function renderKioskPage(
       try {
         callStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
       } catch {}
+      if (currentCallId !== call.id) {
+        teardownWebRtc();
+        return;
+      }
 
       callPc = new RTCPeerConnection({
         iceServers: [
@@ -1364,6 +1373,7 @@ export function renderKioskPage(
       stopRinging();
       playGentleChime();
       ringInterval = setInterval(playGentleChime, 3500);
+      ringStopTimer = setTimeout(stopRinging, 60000);
 
       document.getElementById('call-accept-btn').onclick = () => openCallRoom(call);
       document.getElementById('call-decline-btn').onclick = dismissActiveCall;

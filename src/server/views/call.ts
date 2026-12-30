@@ -20,6 +20,7 @@ export function renderCallPage(
   const title = c.pageTitle(recipientName);
   const waitingText = c.waiting(recipientName);
   const connectedText = c.connected(recipientName);
+  const noAnswerText = c.noAnswer(recipientName);
   const endedText = c.ended;
   const muteLabel = c.mute;
   const unmuteLabel = c.unmute;
@@ -31,6 +32,7 @@ export function renderCallPage(
   const captionsError = c.captionsError;
   const captionsUnsupported = c.captionsUnsupported;
   const hangupLabel = c.hangup;
+  const closeWindowLabel = c.closeWindow;
   const permError = c.permissionError;
   const captionsAllowed = captionLanguage !== 'off';
   const asrLang = captionLanguage === 'en' ? 'en' : 'nl';
@@ -200,6 +202,7 @@ export function renderCallPage(
     const TEXT = ${JSON.stringify({
       waitingText,
       connectedText,
+      noAnswerText,
       endedText,
       muteLabel,
       unmuteLabel,
@@ -210,6 +213,7 @@ export function renderCallPage(
       captionsLoadingLabel,
       captionsError,
       captionsUnsupported,
+      closeWindowLabel,
       permError,
     })};
 
@@ -762,7 +766,7 @@ export function renderCallPage(
       } catch {}
     }
 
-    function cleanup(sendBye) {
+    function cleanup(sendBye, customStatus) {
       if (ended) return;
       ended = true;
       stopCaptions();
@@ -784,9 +788,20 @@ export function renderCallPage(
       localVideo.srcObject = null;
       remoteVideo.srcObject = null;
       const controls = document.querySelector('.controls');
-      if (controls) controls.style.display = 'none';
-      statusEl.textContent = TEXT.endedText;
-      setTimeout(() => { try { window.close(); } catch {} }, 600);
+      if (controls) {
+        controls.innerHTML = '';
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.textContent = TEXT.closeWindowLabel;
+        closeBtn.onclick = () => {
+          try { window.close(); } catch {}
+        };
+        controls.appendChild(closeBtn);
+      }
+      statusEl.textContent = customStatus || TEXT.endedText;
+      if (!customStatus) {
+        setTimeout(() => { try { window.close(); } catch {} }, 600);
+      }
     }
 
     async function start() {
@@ -803,7 +818,8 @@ export function renderCallPage(
         if (ended) return;
         const msg = JSON.parse(ev.data);
         if (msg.type === 'bye') {
-          cleanup(false);
+          const isNoAnswer = msg.payload && msg.payload.reason === 'no_answer';
+          cleanup(false, isNoAnswer ? TEXT.noAnswerText : '');
           return;
         }
         if (!pc) return;

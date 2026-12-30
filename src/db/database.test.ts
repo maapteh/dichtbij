@@ -142,3 +142,30 @@ test('pruneOldMeals removes meals older than cutoff date and keeps recent/future
     db.close();
   }
 });
+
+test('Unanswered call auto-ends with no_answer after ring timeout, while answering cancels the timeout', async () => {
+  const db = new DichtbijDatabase(':memory:');
+  try {
+    const reasons: unknown[] = [];
+    const unsub = db.onCallSignal((msg) => {
+      if (msg.type === 'bye') reasons.push(msg.payload);
+    });
+
+    // 1. Unanswered call times out automatically and broadcasts { reason: 'no_answer' }
+    db.startActiveCall({ callerName: 'Maarten', ringTimeoutMs: 40 });
+    assert.ok(db.getActiveCall() !== null);
+    await new Promise((resolve) => setTimeout(resolve, 90));
+    assert.equal(db.getActiveCall(), null);
+    assert.deepEqual(reasons, [{ reason: 'no_answer' }]);
+
+    // 2. Answering (callee ready signal) cancels the ring timeout so the call stays active
+    const call2 = db.startActiveCall({ callerName: 'Maarten', ringTimeoutMs: 40 });
+    db.pushCallSignal(call2.id, { from: 'callee', type: 'ready' });
+    await new Promise((resolve) => setTimeout(resolve, 90));
+    assert.equal(db.getActiveCall()?.id, call2.id);
+
+    unsub();
+  } finally {
+    db.close();
+  }
+});

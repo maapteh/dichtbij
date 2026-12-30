@@ -201,6 +201,7 @@ export class DichtbijDatabase {
   private version = 1;
   private readonly changeListeners = new Set<() => void>();
   private activeCall: ActiveCallRecord | null = null;
+  private callRingTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly callSignalListeners = new Set<(msg: CallSignalMessage) => void>();
   private callSignalBuffer: CallSignalMessage[] = [];
 
@@ -320,6 +321,7 @@ export class DichtbijDatabase {
   }
 
   close(): void {
+    this.clearCallRingTimer();
     this.db.close();
   }
 
@@ -359,10 +361,13 @@ export class DichtbijDatabase {
     callerName: string;
     callerAvatar?: string;
     ttlMs?: number;
+    ringTimeoutMs?: number;
   }): ActiveCallRecord {
+    this.clearCallRingTimer();
     const cleanPublic = input.publicBaseUrl?.trim().replace(/\/+$/, '') || '';
     const id = crypto.randomBytes(16).toString('hex');
     const ttlMs = input.ttlMs ?? 60 * 60 * 1000;
+    const ringTimeoutMs = input.ringTimeoutMs ?? 60_000;
     const roomUrl = cleanPublic ? `${cleanPublic}/call/${id}` : `/call/${id}`;
     this.callSignalBuffer = [];
     this.activeCall = {
@@ -373,13 +378,31 @@ export class DichtbijDatabase {
       startedAt: new Date().toISOString(),
       expiresAtMs: Date.now() + ttlMs,
     };
+    if (ringTimeoutMs > 0) {
+      this.callRingTimer = setTimeout(() => {
+        if (this.activeCall?.id === id) {
+          this.endActiveCall('no_answer');
+        }
+      }, ringTimeoutMs);
+      this.callRingTimer.unref();
+    }
     this.bumpVersion();
     return this.activeCall;
+  }
+
+  private clearCallRingTimer(): void {
+    if (this.callRingTimer) {
+      clearTimeout(this.callRingTimer);
+      this.callRingTimer = null;
+    }
   }
 
   pushCallSignal(callId: string, msg: CallSignalMessage): boolean {
     const current = this.getActiveCall();
     if (!current || current.id !== callId) return false;
+    if (msg.from === 'callee' && (msg.type === 'ready' || msg.type === 'answer')) {
+      this.clearCallRingTimer();
+    }
     if (this.callSignalBuffer.length >= 200) {
       this.callSignalBuffer.shift();
     }
@@ -407,9 +430,12 @@ export class DichtbijDatabase {
     };
   }
 
-  endActiveCall(): boolean {
+  endActiveCall(reason?: string): boolean {
+    this.clearCallRingTimer();
     if (!this.activeCall) return false;
-    const byeMsg: CallSignalMessage = { from: 'system', type: 'bye' };
+    const byeMsg: CallSignalMessage = reason
+      ? { from: 'system', type: 'bye', payload: { reason } }
+      : { from: 'system', type: 'bye' };
     for (const listener of this.callSignalListeners) {
       try {
         listener(byeMsg);
