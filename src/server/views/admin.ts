@@ -6,6 +6,7 @@ import {
   escapeHtml,
   renderActivitiesView,
   renderAdminHeader,
+  renderCallView,
   renderMenuView,
   renderMessagesView,
   renderOptionsRoot,
@@ -71,6 +72,7 @@ export function renderAdminPage(
       ${renderActivitiesView(vm, ui)}
       ${renderMenuView(vm, ui)}
       ${renderSettingsView(vm, ui, adminSkin)}
+      ${renderCallView(vm, ui)}
     </section>
   </main>
 

@@ -52,8 +52,16 @@ function isDisplayTextSize(value: unknown): value is DisplayTextSize {
   return typeof value === 'string' && (DISPLAY_TEXT_SIZES as readonly string[]).includes(value);
 }
 
+export const CALL_CAPTION_LANGUAGES = ['off', 'nl', 'en'] as const;
+export type CallCaptionLanguage = (typeof CALL_CAPTION_LANGUAGES)[number];
+
+function isCallCaptionLanguage(value: unknown): value is CallCaptionLanguage {
+  return typeof value === 'string' && (CALL_CAPTION_LANGUAGES as readonly string[]).includes(value);
+}
+
 export interface VideoCallSettings {
   enabled: boolean;
+  captionLanguage: CallCaptionLanguage;
 }
 
 export interface DashboardViewModel {
@@ -183,8 +191,10 @@ export function resolveDefaultDinnerTime(db: DichtbijDatabase): string {
 }
 
 export function resolveVideoCallSettings(db: DichtbijDatabase): VideoCallSettings {
+  const rawCaptionLang = db.getSetting('callCaptionLanguage');
   return {
     enabled: db.getSetting('videoCallEnabled') === 'true',
+    captionLanguage: isCallCaptionLanguage(rawCaptionLang) ? rawCaptionLang : 'off',
   };
 }
 

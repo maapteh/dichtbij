@@ -9,6 +9,11 @@ export const enCall: CallTranslations = {
   unmute: 'Unmute',
   camOff: 'Camera off',
   camOn: 'Camera on',
+  captionsOn: 'Captions on',
+  captionsOff: 'Captions off',
+  captionsLoading: 'Loading on-device captions',
+  captionsError: 'Could not start on-device captions.',
+  captionsUnsupported: 'Live captions are not supported in this browser.',
   hangup: 'Hang up',
   permissionError: 'Please allow camera and microphone access to start the video call.',
   kiosk: {

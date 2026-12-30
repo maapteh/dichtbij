@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -12,6 +14,7 @@ import { renderEinkPng } from '../display/einkPng.js';
 import { renderEinkSvg } from '../display/einkSvg.js';
 import { buildDashboardViewModel } from '../display/viewModel.js';
 import { createServerApp } from './app.js';
+import { ASR_ASSETS, ensureAsrAssetCached } from './routes/call.js';
 
 test('Dashboard viewModel, e-ink SVG, and e-ink PNG render cleanly', () => {
   const config = loadConfig({
@@ -1007,6 +1010,185 @@ test('Custom uploaded avatars work for non-Telegram family members and clean up 
     });
     assert.equal(clearRes.status, 200);
     assert.equal((await fetch(`${base}${avatarUrl}`)).status, 404);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    db.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Caller page uses on-device TinyASR WASM captions (no cloud SpeechRecognition) with scoped CSP and allowlisted ASR cache', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dichtbij-asr-test-'));
+  const dbPath = path.join(tmpDir, 'dichtbij.db');
+  const db = new DichtbijDatabase(dbPath);
+  const config = loadConfig({
+    DATABASE_PATH: dbPath,
+    DISPLAY_LANGUAGE: 'nl',
+    RECIPIENT_NAME: 'Moeder',
+    TIMEZONE: 'Europe/Amsterdam',
+    SEED_DEMO_DATA: 'false',
+  });
+  const app = createServerApp({
+    db,
+    config,
+    ai: new MockAIProvider(),
+    telegramEnabled: false,
+  });
+
+  const server = app.listen(0);
+  const { port } = server.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}`;
+
+  try {
+    // Enable video calling and start a call
+    db.setSetting('videoCallEnabled', 'true');
+    const startRes = await fetch(`${base}/api/call/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ callerName: 'Maarten' }),
+    });
+    assert.equal(startRes.status, 201);
+    const { call } = (await startRes.json()) as { call: { id: string } };
+
+    // Kiosk / keeps strict CSP without wasm-unsafe-eval
+    const kioskRes = await fetch(`${base}/`);
+    assert.equal(kioskRes.status, 200);
+    assert.ok(
+      !(kioskRes.headers.get('content-security-policy') ?? '').includes('wasm-unsafe-eval'),
+    );
+
+    // With default callCaptionLanguage ('off'): /call/:id keeps strict CSP, hides captions button, and ASR route returns 404
+    const callOffRes = await fetch(`${base}/call/${call.id}`);
+    assert.equal(callOffRes.status, 200);
+    assert.ok(
+      !(callOffRes.headers.get('content-security-policy') ?? '').includes('wasm-unsafe-eval'),
+    );
+    const callOffHtml = await callOffRes.text();
+    assert.ok(!callOffHtml.includes('id="btn-captions"'));
+    assert.equal((await fetch(`${base}/api/call/${call.id}/asr/tinyasr.wasm`)).status, 404);
+
+    // Enable Dutch-only on-device captions via /api/settings
+    const setCapRes = await fetch(`${base}/api/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ callCaptionLanguage: 'nl' }),
+    });
+    assert.equal(setCapRes.status, 200);
+    assert.equal(
+      ((await setCapRes.json()) as { callCaptionLanguage: string }).callCaptionLanguage,
+      'nl',
+    );
+
+    // /call/:id uses TinyASR WASM (never browser cloud SpeechRecognition) and scopes wasm-unsafe-eval + blob worker
+    const callRes = await fetch(`${base}/call/${call.id}`);
+    assert.equal(callRes.status, 200);
+    const callCsp = callRes.headers.get('content-security-policy') ?? '';
+    assert.ok(callCsp.includes("'wasm-unsafe-eval'"));
+    assert.ok(callCsp.includes("worker-src 'self' blob:"));
+    assert.equal(callRes.headers.get('cross-origin-opener-policy'), 'same-origin');
+    assert.equal(callRes.headers.get('cross-origin-embedder-policy'), 'require-corp');
+    const html = await callRes.text();
+    assert.ok(!html.includes('SpeechRecognition'));
+    assert.ok(html.includes('id="btn-captions"'));
+    assert.ok(html.includes('tinyasr_session_push'));
+    assert.ok(html.includes('nl-sv-no-da-is-af.tzf.gz'));
+
+    // Allowlist rejects unknown filenames, invalid call IDs, AND the other language's model
+    assert.equal((await fetch(`${base}/api/call/${call.id}/asr/evil.wasm`)).status, 404);
+    assert.equal((await fetch(`${base}/api/call/${call.id}/asr/en-ru-uk.tzf.gz`)).status, 404);
+    assert.equal((await fetch(`${base}/api/call/invalid-call-id/asr/tinyasr.wasm`)).status, 404);
+
+    // All allowlisted ASR assets are commit-pinned to a single origin (dkaraush/tinyasr) with SHA-256
+    for (const [name, spec] of Object.entries(ASR_ASSETS)) {
+      assert.match(spec.sha256, /^[a-f0-9]{64}$/, `${name} must have a 64-hex SHA-256`);
+      assert.ok(spec.size > 0, `${name} must specify exact byte size`);
+      assert.ok(
+        spec.url.startsWith('https://raw.githubusercontent.com/dkaraush/tinyasr/'),
+        `${name} must use commit-pinned dkaraush/tinyasr origin`,
+      );
+    }
+
+    // Pre-cached ASR asset matching expected size + SHA-256 sidecar is served directly from <dataDir>/asr/
+    const asrDir = path.join(tmpDir, 'asr');
+    fs.mkdirSync(asrDir, { recursive: true });
+    const fakeWasm = Buffer.alloc(ASR_ASSETS['tinyasr.wasm'].size);
+    Buffer.from([0x00, 0x61, 0x73, 0x6d]).copy(fakeWasm, 0);
+    fs.writeFileSync(path.join(asrDir, 'tinyasr.wasm'), fakeWasm);
+    fs.writeFileSync(
+      path.join(asrDir, 'tinyasr.wasm.sha256'),
+      `${ASR_ASSETS['tinyasr.wasm'].sha256}\n`,
+      'utf8',
+    );
+
+    const wasmRes = await fetch(`${base}/api/call/${call.id}/asr/tinyasr.wasm`);
+    assert.equal(wasmRes.status, 200);
+    assert.equal(wasmRes.headers.get('content-type'), 'application/wasm');
+    assert.equal(wasmRes.headers.get('cache-control'), 'private, max-age=31536000, immutable');
+    const body = Buffer.from(await wasmRes.arrayBuffer());
+    assert.equal(body.length, fakeWasm.length);
+    assert.deepEqual(body.subarray(0, 4), Buffer.from([0x00, 0x61, 0x73, 0x6d]));
+
+    // Verify SHA-256 and exact-size enforcement on upstream downloads using a local mock server
+    const goodPayload = Buffer.from('verified-tinyasr-bytes');
+    const goodSha = crypto.createHash('sha256').update(goodPayload).digest('hex');
+    const mockUpstream = http.createServer((req, res) => {
+      if (req.url === '/good') {
+        res.writeHead(200, { 'Content-Length': String(goodPayload.length) });
+        res.end(goodPayload);
+      } else if (req.url === '/tampered') {
+        const bad = Buffer.from('tampered-tinyasr-bytes');
+        res.writeHead(200, { 'Content-Length': String(bad.length) });
+        res.end(bad);
+      } else {
+        res.writeHead(200);
+        res.end(Buffer.alloc(goodPayload.length + 64, 0x41));
+      }
+    });
+    await new Promise<void>((resolve) => mockUpstream.listen(0, resolve));
+    const mockPort = (mockUpstream.address() as AddressInfo).port;
+    const verifyDir = path.join(tmpDir, 'asr-verify');
+    try {
+      // Valid SHA-256 + exact size succeeds and writes atomically
+      const okPath = await ensureAsrAssetCached(verifyDir, 'ok.bin', {
+        url: `http://127.0.0.1:${mockPort}/good`,
+        contentType: 'application/octet-stream',
+        size: goodPayload.length,
+        sha256: goodSha,
+      });
+      assert.deepEqual(fs.readFileSync(okPath), goodPayload);
+
+      // Tampered content with same length is rejected and leaves no cached/tmp file
+      await assert.rejects(
+        () =>
+          ensureAsrAssetCached(verifyDir, 'tampered.bin', {
+            url: `http://127.0.0.1:${mockPort}/tampered`,
+            contentType: 'application/octet-stream',
+            size: goodPayload.length,
+            sha256: goodSha,
+          }),
+        /SHA-256 mismatch/,
+      );
+      assert.equal(fs.existsSync(path.join(verifyDir, 'tampered.bin')), false);
+
+      // Oversized payload is aborted while streaming and leaves no cached/tmp file
+      await assert.rejects(
+        () =>
+          ensureAsrAssetCached(verifyDir, 'oversized.bin', {
+            url: `http://127.0.0.1:${mockPort}/oversized`,
+            contentType: 'application/octet-stream',
+            size: goodPayload.length,
+            sha256: goodSha,
+          }),
+        /exceeded expected size/,
+      );
+      assert.equal(fs.existsSync(path.join(verifyDir, 'oversized.bin')), false);
+      assert.deepEqual(
+        fs.readdirSync(verifyDir).filter((f) => f.endsWith('.tmp')),
+        [],
+      );
+    } finally {
+      await new Promise<void>((resolve) => mockUpstream.close(() => resolve()));
+    }
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     db.close();

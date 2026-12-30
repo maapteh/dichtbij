@@ -17,7 +17,7 @@ export function renderAdminClientScript(
     const NIGHT_KEY = 'dichtbij_admin_night_preview_v1';
     const TAB_KEY = 'dichtbij_admin_preview_tab_v1';
     const SENDER_KEY = 'dichtbij_admin_last_sender_v1';
-    const OPTION_VIEWS = ['messages', 'visits', 'activities', 'menu', 'settings'];
+    const OPTION_VIEWS = ['messages', 'visits', 'activities', 'menu', 'settings', 'call'];
 
     let lastExtractedMeals = [];
     let cachedActivities = [];
@@ -835,6 +835,7 @@ export function renderAdminClientScript(
 
     async function saveVideoCallSetting(enabled) {
       const actions = document.getElementById('video-call-actions');
+      const captionsWrap = document.getElementById('video-call-captions-wrap');
       const select = document.getElementById('setting-video-enabled');
       const res = await fetch('/api/settings', {
         method: 'PUT',
@@ -847,6 +848,20 @@ export function renderAdminClientScript(
         return;
       }
       if (actions) actions.classList.toggle('hidden', !enabled);
+      if (captionsWrap) captionsWrap.classList.toggle('hidden', !enabled);
+      setStatus('video-call-status', '', false);
+    }
+
+    async function saveVideoCallCaptionLanguage(lang) {
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: apiHeaders(),
+        body: JSON.stringify({ callCaptionLanguage: lang }),
+      });
+      if (!res.ok) {
+        setStatus('video-call-status', await extractErrorText(res), true);
+        return;
+      }
       setStatus('video-call-status', '', false);
     }
 

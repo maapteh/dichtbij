@@ -8,6 +8,7 @@ import {
   saveCustomAvatar,
 } from '../../bot/avatars.js';
 import {
+  CALL_CAPTION_LANGUAGES,
   DISPLAY_TEXT_SIZES,
   resolveActiveLanguage,
   resolveDefaultDinnerTime,
@@ -59,6 +60,7 @@ const settingsSchema = z.object({
     .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
     .optional(),
   videoCallEnabled: z.boolean().optional(),
+  callCaptionLanguage: z.enum(CALL_CAPTION_LANGUAGES).optional(),
   telegramAliases: z.array(telegramAliasEntrySchema).max(100).optional(),
   telegramUserAliases: z
     .record(z.string().trim().min(1).max(80), z.string().trim().min(1).max(80))
@@ -100,6 +102,7 @@ export function createSettingsRouter(ctx: ApiRouteContext): Router {
       nightEndHour,
       defaultDinnerTime: resolveDefaultDinnerTime(db),
       videoCallEnabled: videoCall.enabled,
+      callCaptionLanguage: videoCall.captionLanguage,
       telegramAliases,
       telegramUserAliases,
       aliasAvatars,
@@ -149,6 +152,9 @@ export function createSettingsRouter(ctx: ApiRouteContext): Router {
       if (!parsed.data.videoCallEnabled) {
         db.endActiveCall();
       }
+    }
+    if (parsed.data.callCaptionLanguage !== undefined) {
+      db.setSetting('callCaptionLanguage', parsed.data.callCaptionLanguage);
     }
     if (parsed.data.telegramAliases !== undefined) {
       const previous = db.getTelegramAliases();

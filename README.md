@@ -38,10 +38,12 @@ Control everything from **both** your **private family Telegram group** and/or t
   - **AI Message Simplifier**: Family writes normally → AI gently rewrites into 1–2 short, calm sentences (resolving relative dates like *"tomorrow"* into actual weekdays, removing stressful filler or memory-testing questions) with one-tap approval.
   - **Weekly Menu Photo OCR**: Snap a photo of a weekly menu → Vision AI extracts each day's evening dinner + dessert → confirm once → the screen updates automatically every evening.
   - Works with **Google Gemini** (`gemini-3.5-flash-lite`), **OpenAI**, **local Ollama** (100% private), or built-in **mock mode** (zero API keys needed to test).
-- **Optional Beta Features** (off by default — collapsed under `/admin → Settings`):
+- **Optional Beta Features** (off by default — under `/admin → Video calling`):
   - **Private 1-to-1 Video Calling (Beta)**: Built-in WebRTC on your own server (no third-party video servers, no accounts, no login).
-    - **Sender (family)**: Send `/call` in Telegram or click **Start video call** in `/admin` and open the private `/call/<id>` link on your phone/laptop.
-    - **Receiver (tablet)**: Sees the caller's photo & display name with a pulsating ring and gentle chime, with **Decline** (left) and **Answer** (right) — never auto-answered for privacy — then full-screen video with one **Hang up** button. See [docs/HARDWARE_GUIDE.md](docs/HARDWARE_GUIDE.md#beta-video-calling--kiosk-ring-sound) for the full walkthrough and kiosk ring-sound setup.
+    - **Sender (family)**: Enable under `/admin → Video calling`, then send `/call` in Telegram or click **Start video call** in `/admin` and open the private `/call/<id>` link on your phone/laptop.
+    - **Receiver (tablet)**: Sees the caller's photo & display name with a pulsating ring and gentle chime, with **Decline** (left) and **Answer** (right) — never auto-answered for privacy — then full-screen video with one **Hang up** button.
+    - **100% On-Device Live Captions (optional, off by default)**: Pick a single caption language (`nl` or `en`) under `/admin → Video calling` to run [TinyASR](https://github.com/dkaraush/tinyasr) multi-threaded WebAssembly directly in the caller's browser. Zero audio ever leaves the caller's device — only plain caption text travels over the encrypted WebRTC DataChannel to high-contrast WCAG AAA subtitles on the tablet. All WASM/model files are commit-pinned, exact-size & SHA-256 verified, and lazily cached in `./data/asr/` (update check: `npm run check:tinyasr`).
+    - See the dedicated [**Video Calling & On-Device Captions guide**](https://maapteh.github.io/dichtbij/video-calling.html) and [docs/HARDWARE_GUIDE.md](docs/HARDWARE_GUIDE.md#beta-video-calling--kiosk-ring-sound) for the full walkthrough and kiosk ring-sound configuration.
 
 ---
 
@@ -154,7 +156,7 @@ All data is stored locally inside `./data/` (SQLite database at `./data/dichtbij
 
 See [docs/HARDWARE_GUIDE.md](docs/HARDWARE_GUIDE.md) for:
 - Setting up a [**dedicated Android/iPad tablet**](docs/HARDWARE_GUIDE.md#option-a-tablet-with-wi-fi-or-4g-sim-easiest-for-most-families) with a low-cost **4G SIM card** or Wi-Fi in locked kiosk mode.
-- Enabling **ring sound / autoplay audio** in kiosk mode if you opt in to [**Video Calling (Beta)**](docs/HARDWARE_GUIDE.md#beta-video-calling--kiosk-ring-sound) (`/admin → Settings`).
+- Enabling **ring sound / autoplay audio** in kiosk mode and optional **on-device live captions** if you opt in to [**Video Calling (Beta)**](docs/HARDWARE_GUIDE.md#beta-video-calling--kiosk-ring-sound) (`/admin → Video calling`).
 - Connecting an [**e-ink display**](docs/HARDWARE_GUIDE.md#option-b-e-ink-display-paper-like-zero-glare-zero-blue-light) (Raspberry Pi + Waveshare 7.5"/10.3", M5Paper, Inkplate, TRMNL, or Kindle) to `/api/display/eink.png`.
 
 ---

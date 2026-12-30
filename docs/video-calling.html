@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dichtbij — Private Video Calling &amp; On-Device Live Captions (Beta)</title>
+  <meta name="description" content="Self-hosted 1-to-1 WebRTC video calling for loved ones with explicit tap-to-answer privacy and 100% on-device live captions powered by TinyASR WebAssembly." />
+  <meta property="og:title" content="Dichtbij — Private Video Calling &amp; On-Device Live Captions (Beta)" />
+  <meta property="og:description" content="Built-in 1-to-1 WebRTC video calling on your own server — no third-party video servers, no auto-answer, and optional 100% on-device TinyASR captions." />
+  <meta property="og:url" content="https://maapteh.github.io/dichtbij/video-calling.html" />
+  <meta property="og:image" content="https://maapteh.github.io/dichtbij/dichtbij-call-beta.png" />
+  <meta property="og:type" content="article" />
+  <meta name="theme-color" content="#00ADE6" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <style>
+    :root {
+      --brand: #00ADE6;
+      --brand-deep: #005B82;
+      --brand-soft: #EBF9FF;
+      --primary-bg: #001F2E;
+      --primary-hover: #00354D;
+      --primary-text: #FFFFFF;
+
+      --bg-page: #F6F8FA;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F0F4F8;
+      --bg-code: #0D141C;
+      --text-code: #E6F1FA;
+
+      --text-primary: #111827;
+      --text-secondary: #1F2937;
+      --text-muted: #4B5563;
+
+      --border-card: #D9DEE7;
+      --border-subtle: #E5E7EB;
+      --focus-ring: #005B82;
+
+      --shadow-card: 0 4px 20px rgba(0, 31, 46, 0.06);
+      --shadow-shot: 0 14px 40px rgba(0, 31, 46, 0.14);
+    }
+
+    body.dark-mode {
+      --brand-deep: #38BDF8;
+      --brand-soft: #0B2533;
+      --primary-bg: #00ADE6;
+      --primary-hover: #33C2F0;
+      --primary-text: #001824;
+
+      --bg-page: #000000;
+      --bg-surface: #0A0C0F;
+      --bg-subtle: #11151C;
+      --bg-code: #0A0E14;
+      --text-code: #E6F1FA;
+
+      --text-primary: #FFFFFF;
+      --text-secondary: #E5E7EB;
+      --text-muted: #B6C0CE;
+
+      --border-card: #1F242D;
+      --border-subtle: #1F242D;
+      --focus-ring: #00ADE6;
+
+      --shadow-card: none;
+      --shadow-shot: 0 12px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: 16px;
+      top: -100px;
+      z-index: 1000;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: var(--primary-bg);
+      color: var(--primary-text);
+      border: 2px solid #FFFFFF;
+      font-weight: 800;
+      text-decoration: none;
+    }
+    .skip-link:focus,
+    .skip-link:focus-visible { top: 12px; }
+
+    .container {
+      width: 100%;
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    header.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 20px;
+      max-width: 1060px;
+      margin: 0 auto;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+    .brand-name { font-weight: 800; font-size: 1.1rem; line-height: 1.1; }
+    .brand-tag { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-card);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      text-decoration: none;
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pill:hover { border-color: var(--brand-deep); }
+    .pill-primary {
+      background: var(--primary-bg);
+      color: var(--primary-text);
+      border-color: var(--primary-bg);
+    }
+    .pill-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+
+    .lang-switch {
+      display: inline-flex;
+      border: 1.5px solid var(--border-card);
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--bg-subtle);
+    }
+    .lang-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-primary);
+      padding: 7px 12px;
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lang-btn.is-active {
+      background: var(--primary-bg);
+      color: var(--primary-text);
+    }
+
+    main { padding: 36px 0 64px; }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 42px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand-deep);
+      font-size: 0.84rem;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0 auto 14px;
+      max-width: 780px;
+      font-size: clamp(1.9rem, 4vw, 2.8rem);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+    .hero-sub {
+      margin: 0 auto 24px;
+      max-width: 680px;
+      font-size: 1.08rem;
+      color: var(--text-secondary);
+    }
+
+    .story-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      margin: 28px 0 46px;
+    }
+    .story-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+    }
+    .story-card img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      display: block;
+      background: #0a0f14;
+    }
+    .story-body {
+      padding: 18px;
+      flex: 1;
+    }
+    .step-badge {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--brand-deep);
+      margin-bottom: 6px;
+    }
+    .story-body h2 {
+      margin: 0 0 8px;
+      font-size: 1.12rem;
+      line-height: 1.25;
+    }
+    .story-body p {
+      margin: 0;
+      font-size: 0.94rem;
+      color: var(--text-secondary);
+    }
+
+    section.panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-card);
+      border-radius: 20px;
+      padding: 28px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-card);
+    }
+    section.panel h2 {
+      margin: 0 0 10px;
+      font-size: 1.45rem;
+      line-height: 1.25;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    section.panel p.lead {
+      margin: 0 0 18px;
+      color: var(--text-secondary);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .info-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .info-box h3 {
+      margin: 0 0 8px;
+      font-size: 1.02rem;
+    }
+    .info-box p,
+    .info-box li {
+      margin: 0;
+      font-size: 0.94rem;
+      color: var(--text-secondary);
+    }
+    .info-box ul {
+      margin: 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 6px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+    }
+    pre {
+      margin: 14px 0 0;
+      padding: 16px 18px;
+      border-radius: 12px;
+      background: var(--bg-code);
+      color: var(--text-code);
+      overflow-x: auto;
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+    pre code {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: inherit;
+    }
+
+    footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: 24px 0 40px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    footer a {
+      color: var(--brand-deep);
+      font-weight: 700;
+      text-decoration: none;
+    }
+    footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 860px) {
+      .story-grid { grid-template-columns: 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
+      section.panel { padding: 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main" class="skip-link" data-i18n="skip">Skip to content</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <img src="favicon.svg" width="38" height="38" alt="" aria-hidden="true" />
+        <span>
+          <span class="brand-name" style="display:block;">Dichtbij</span>
+          <span class="brand-tag" style="display:block;" data-i18n="brandTag">Private Video Calling (Beta)</span>
+        </span>
+      </a>
+
+      <nav class="nav-right" aria-label="Navigation">
+        <a class="pill" href="index.html" data-i18n="backHome">← Back to overview</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="container">
+      <div class="hero">
+        <div class="eyebrow" data-i18n="eyebrow">Beta · Off by Default · Self-Hosted WebRTC · On-Device TinyASR</div>
+        <h1 data-i18n="heroTitle">Private 1-to-1 Video Calling with 100% On-Device Live Captions</h1>
+        <p class="hero-sub" data-i18n="heroSub">
+          Say hello face-to-face on the bedside tablet — with zero third-party video servers, zero accounts, explicit tap-to-answer privacy, and optional local subtitles that never send your voice to the cloud.
+        </p>
+      </div>
+
+      <div class="story-grid">
+        <article class="story-card">
+          <img src="dichtbij-call-family.jpg" width="1280" height="720" alt="Family member starting a private video call from their phone" />
+          <div class="story-body">
+            <span class="step-badge" data-i18n="step1Tag">1. Start from Telegram or /admin</span>
+            <h2 data-i18n="step1Title">One link, no apps to install</h2>
+            <p data-i18n="step1Desc">Enable Video Calling under <code>/admin → Video calling</code>, then send <code>/call</code> in your family Telegram group or tap <strong>Start video call</strong> in <code>/admin</code> and open your private <code>/call/&lt;id&gt;</code> link.</p>
+          </div>
+        </article>
+
+        <article class="story-card">
+          <img src="dichtbij-call-beta.png" width="1280" height="720" alt="Tablet incoming call screen showing caller photo, red Decline button on the left, and green Answer button on the right" />
+          <div class="story-body">
+            <span class="step-badge" data-i18n="step2Tag">2. Calm, unmistakable ringing</span>
+            <h2 data-i18n="step2Title">Always explicit consent — never auto-answer</h2>
+            <p data-i18n="step2Desc">The tablet shows the caller’s name and photo with a gentle pulsating ring and soft chime: red <strong>Decline</strong> on the left, green <strong>Answer</strong> on the right. Camera and mic stay off until tapped.</p>
+          </div>
+        </article>
+
+        <article class="story-card">
+          <img src="dichtbij-call-live.jpg" width="1280" height="720" alt="Active video call on the tablet showing family on the main screen, live Dutch caption Dag mama, hoe was de voorstelling?, Mom waving in the picture-in-picture window, and the red Hang up button" />
+          <div class="story-body">
+            <span class="step-badge" data-i18n="step3Tag">3. Clear video &amp; large subtitles</span>
+            <h2 data-i18n="step3Title">Easy to hear, easy to read</h2>
+            <p data-i18n="step3Desc">Full-screen video with one big red <strong>Hang up</strong> button. If live captions are enabled, large WCAG AAA subtitles appear at the bottom and scale with your tablet’s text size setting.</p>
+          </div>
+        </article>
+      </div>
+
+      <section class="panel" aria-labelledby="captions-heading">
+        <h2 id="captions-heading">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M9.5 10.5a2 2 0 1 0 0 3"/><path d="M16.5 10.5a2 2 0 1 0 0 3"/></svg>
+          <span data-i18n="capTitle">100% On-Device Live Captions (TinyASR WebAssembly)</span>
+        </h2>
+        <p class="lead" data-i18n="capLead">
+          Built for loved ones who are hard of hearing — without pushing private family conversations to Google, Apple, or any cloud speech service.
+        </p>
+        <div class="grid-2">
+          <div class="info-box">
+            <h3 data-i18n="capHowTitle">How it stays private &amp; fast</h3>
+            <ul>
+              <li data-i18n="capHow1"><strong>Off by default:</strong> Pick a single caption language (<strong>Dutch</strong> ~41 MB or <strong>English</strong> ~36 MB one-time download) in <code>/admin → Video calling</code>.</li>
+              <li data-i18n="capHow2"><strong>Runs on the caller’s device:</strong> Multi-threaded TinyASR WebAssembly + Silero VAD run inside a sandboxed Web Worker with zero network or DOM access.</li>
+              <li data-i18n="capHow3"><strong>Zero download on the tablet:</strong> Only plain caption text travels over the encrypted WebRTC DataChannel — ideal for Prepaid SIM tablets.</li>
+            </ul>
+          </div>
+          <div class="info-box">
+            <h3 data-i18n="capSecTitle">Supply-chain &amp; security hardening</h3>
+            <ul>
+              <li data-i18n="capSec1"><strong>Single-language allowlist:</strong> Only the active language’s model is allowed on <code>/api/call/:id/asr/:file</code>; everything else returns <code>404</code>.</li>
+              <li data-i18n="capSec2"><strong>Commit-pinned + SHA-256 verified:</strong> Every WASM and model file is verified for exact byte size and SHA-256 before caching in <code>data/asr/</code> (with <code>.sha256</code> sidecars).</li>
+              <li data-i18n="capSec3"><strong>Scoped browser headers:</strong> <code>'wasm-unsafe-eval'</code> and <code>COOP</code>/<code>COEP</code> are only sent on <code>/call/:id</code> when captions are enabled — never on <code>/</code> or <code>/admin</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="setup-heading">
+        <h2 id="setup-heading">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span data-i18n="setupTitle">Tablet Setup &amp; Keeping TinyASR Updated</span>
+        </h2>
+        <div class="grid-2">
+          <div class="info-box">
+            <h3 data-i18n="kioskTitle">Tablet kiosk checklist</h3>
+            <ul>
+              <li data-i18n="kiosk1"><strong>HTTPS required:</strong> Camera, microphone, and multi-threaded WASM require <code>https://</code> (or <code>localhost</code>).</li>
+              <li data-i18n="kiosk2"><strong>Live Push (SSE):</strong> Select <strong>Live push (SSE)</strong> in <code>/admin → Settings</code> so incoming calls ring within ~100 ms.</li>
+              <li data-i18n="kiosk3"><strong>Ring sound:</strong> Enable <em>Autoplay Audio</em> in Fully Kiosk Browser (Android) or tap the iPad screen once after launching.</li>
+            </ul>
+          </div>
+          <div class="info-box">
+            <h3 data-i18n="maintTitle">Checking for TinyASR updates</h3>
+            <p data-i18n="maintDesc">Dichtbij pins the exact TinyASR commit and SHA-256 hashes. Check or update them anytime in one command:</p>
+            <pre><code>npm run check:tinyasr
+npm run check:tinyasr -- --write</code></pre>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span data-i18n="footerNote">Dichtbij — Open Source (MIT) · Stay close, every day</span>
+      <div style="display:flex; gap:16px; flex-wrap:wrap;">
+        <a href="index.html" data-i18n="footerHome">Overview</a>
+        <a href="https://github.com/maapteh/dichtbij/blob/main/docs/HARDWARE_GUIDE.md#beta-video-calling--kiosk-ring-sound" target="_blank" rel="noopener noreferrer" data-i18n="footerHardware">Hardware Guide</a>
+        <a href="https://github.com/maapteh/dichtbij" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const COPY = {
+      en: {
+        skip: 'Skip to content',
+        brandTag: 'Private Video Calling (Beta)',
+        backHome: '← Back to overview',
+        nightBtn: 'Night Mode',
+        dayBtn: 'Day Mode',
+        eyebrow: 'Beta · Off by Default · Self-Hosted WebRTC · On-Device TinyASR',
+        heroTitle: 'Private 1-to-1 Video Calling with 100% On-Device Live Captions',
+        heroSub: 'Say hello face-to-face on the bedside tablet — with zero third-party video servers, zero accounts, explicit tap-to-answer privacy, and optional local subtitles that never send your voice to the cloud.',
+        step1Tag: '1. Start from Telegram or /admin',
+        step1Title: 'One link, no apps to install',
+        step1Desc: 'Enable Video Calling under <code>/admin → Video calling</code>, then send <code>/call</code> in your family Telegram group or tap <strong>Start video call</strong> in <code>/admin</code> and open your private <code>/call/&lt;id&gt;</code> link.',
+        step2Tag: '2. Calm, unmistakable ringing',
+        step2Title: 'Always explicit consent — never auto-answer',
+        step2Desc: 'The tablet shows the caller’s name and photo with a gentle pulsating ring and soft chime: red <strong>Decline</strong> on the left, green <strong>Answer</strong> on the right. Camera and mic stay off until tapped.',
+        step3Tag: '3. Clear video &amp; large subtitles',
+        step3Title: 'Easy to hear, easy to read',
+        step3Desc: 'Full-screen video with one big red <strong>Hang up</strong> button. If live captions are enabled, large WCAG AAA subtitles appear at the bottom and scale with your tablet’s text size setting.',
+        capTitle: '100% On-Device Live Captions (TinyASR WebAssembly)',
+        capLead: 'Built for loved ones who are hard of hearing — without pushing private family conversations to Google, Apple, or any cloud speech service.',
+        capHowTitle: 'How it stays private &amp; fast',
+        capHow1: '<strong>Off by default:</strong> Pick a single caption language (<strong>Dutch</strong> ~41 MB or <strong>English</strong> ~36 MB one-time download) in <code>/admin → Video calling</code>.',
+        capHow2: '<strong>Runs on the caller’s device:</strong> Multi-threaded TinyASR WebAssembly + Silero VAD run inside a sandboxed Web Worker with zero network or DOM access.',
+        capHow3: '<strong>Zero download on the tablet:</strong> Only plain caption text travels over the encrypted WebRTC DataChannel — ideal for Prepaid SIM tablets.',
+        capSecTitle: 'Supply-chain &amp; security hardening',
+        capSec1: '<strong>Single-language allowlist:</strong> Only the active language’s model is allowed on <code>/api/call/:id/asr/:file</code>; everything else returns <code>404</code>.',
+        capSec2: '<strong>Commit-pinned + SHA-256 verified:</strong> Every WASM and model file is verified for exact byte size and SHA-256 before caching in <code>data/asr/</code> (with <code>.sha256</code> sidecars).',
+        capSec3: '<strong>Scoped browser headers:</strong> <code>\'wasm-unsafe-eval\'</code> and <code>COOP</code>/<code>COEP</code> are only sent on <code>/call/:id</code> when captions are enabled — never on <code>/</code> or <code>/admin</code>.',
+        setupTitle: 'Tablet Setup &amp; Keeping TinyASR Updated',
+        kioskTitle: 'Tablet kiosk checklist',
+        kiosk1: '<strong>HTTPS required:</strong> Camera, microphone, and multi-threaded WASM require <code>https://</code> (or <code>localhost</code>).',
+        kiosk2: '<strong>Live Push (SSE):</strong> Select <strong>Live push (SSE)</strong> in <code>/admin → Settings</code> so incoming calls ring within ~100 ms.',
+        kiosk3: '<strong>Ring sound:</strong> Enable <em>Autoplay Audio</em> in Fully Kiosk Browser (Android) or tap the iPad screen once after launching.',
+        maintTitle: 'Checking for TinyASR updates',
+        maintDesc: 'Dichtbij pins the exact TinyASR commit and SHA-256 hashes. Check or update them anytime in one command:',
+        footerNote: 'Dichtbij — Open Source (MIT) · Stay close, every day',
+        footerHome: 'Overview',
+        footerHardware: 'Hardware Guide',
+      },
+      nl: {
+        skip: 'Ga naar inhoud',
+        brandTag: 'Privé videobellen (Bèta)',
+        backHome: '← Terug naar overzicht',
+        nightBtn: 'Nachtmodus',
+        dayBtn: 'Dagmodus',
+        eyebrow: 'Bèta · Standaard uit · Eigen WebRTC-server · Lokale TinyASR',
+        heroTitle: 'Privé 1-op-1 videobellen met 100% lokale live ondertiteling',
+        heroSub: 'Even zwaaien en bijkletsen op de tablet — zonder externe videoservers, zonder accounts, altijd expliciet opnemen, en optionele lokale ondertiteling zonder dat je stem ooit naar de cloud gaat.',
+        step1Tag: '1. Start via Telegram of /admin',
+        step1Title: 'Eén link, geen apps nodig',
+        step1Desc: 'Zet Videobellen aan onder <code>/admin → Videobellen</code>, stuur <code>/call</code> in jullie Telegram-familiegroep of tik op <strong>Start videogesprek</strong> in <code>/admin</code> en open je eigen <code>/call/&lt;id&gt;</code> link.',
+        step2Tag: '2. Rustig en duidelijk overgaan',
+        step2Title: 'Altijd expliciet opnemen — nooit automatisch',
+        step2Desc: 'De tablet toont de naam en foto van de beller met een zachte beltoon en twee grote knoppen: rood <strong>Afwijzen</strong> links en groen <strong>Opnemen</strong> rechts. Camera en microfoon blijven uit tot er wordt getikt.',
+        step3Tag: '3. Groot beeld &amp; duidelijke ondertiteling',
+        step3Title: 'Makkelijk te horen, makkelijk te lezen',
+        step3Desc: 'Volledig scherm met één grote rode knop <strong>Ophangen</strong>. Als ondertiteling aan staat, verschijnen grote WCAG AAA-ondertitels die meeschalen met de tekstgrootte van de tablet.',
+        capTitle: '100% lokale live ondertiteling (TinyASR WebAssembly)',
+        capLead: 'Gemaakt voor dierbaren die minder goed horen — zonder dat privégesprekken naar Google, Apple of een cloud-spraakdienst worden gestuurd.',
+        capHowTitle: 'Hoe het snel en privé blijft',
+        capHow1: '<strong>Standaard uit:</strong> Kies één taal (<strong>Nederlands</strong> eenmalig ~41 MB of <strong>Engels</strong> ~36 MB) onder <code>/admin → Videobellen</code>.',
+        capHow2: '<strong>Draait op het apparaat van de beller:</strong> Multi-threaded TinyASR WebAssembly + Silero VAD draaien in een afgeschermde Web Worker zonder netwerk- of DOM-toegang.',
+        capHow3: '<strong>Geen download op de tablet:</strong> Alleen platte tekst gaat via het versleutelde WebRTC DataChannel — ideaal voor tablets op een Prepaid SIM.',
+        capSecTitle: 'Beveiliging &amp; integriteitscontrole',
+        capSec1: '<strong>Eén taal toegestaan:</strong> Alleen het gekozen taalmodel werkt op <code>/api/call/:id/asr/:file</code>; alle andere bestanden geven <code>404</code>.',
+        capSec2: '<strong>Vastgepinde commit + SHA-256:</strong> Elk WASM- en modelbestand wordt gecontroleerd op exacte grootte en SHA-256 voordat het in <code>data/asr/</code> wordt opgeslagen.',
+        capSec3: '<strong>Afgeschermde browserheaders:</strong> <code>\'wasm-unsafe-eval\'</code> en <code>COOP</code>/<code>COEP</code> worden alleen op <code>/call/:id</code> gezet als ondertiteling aan staat — nooit op <code>/</code> of <code>/admin</code>.',
+        setupTitle: 'Tablet instellen &amp; TinyASR bijwerken',
+        kioskTitle: 'Checklist voor de tablet',
+        kiosk1: '<strong>HTTPS vereist:</strong> Camera, microfoon en multi-threaded WASM werken alleen via <code>https://</code> (of <code>localhost</code>).',
+        kiosk2: '<strong>Live Push (SSE):</strong> Kies <strong>Live push (SSE)</strong> in <code>/admin → Instellingen</code> zodat oproepen binnen ~100 ms overgaan.',
+        kiosk3: '<strong>Beltoon:</strong> Zet <em>Autoplay Audio</em> aan in Fully Kiosk Browser (Android) of tik na het openen één keer op het iPad-scherm.',
+        maintTitle: 'TinyASR controleren op updates',
+        maintDesc: 'Dichtbij pint de exacte commit en SHA-256 hashes. Controleren of bijwerken gaat met één commando:',
+        footerNote: 'Dichtbij — Open Source (MIT) · Elke dag dichtbij',
+        footerHome: 'Overzicht',
+        footerHardware: 'Hardwaregids',
+      },
+    };
+
+    const LANG_KEY = 'dichtbij_docs_lang_v1';
+    const THEME_KEY = 'dichtbij_docs_night_v1';
+    let currentLang = 'en';
+
+    try {
+      if (localStorage.getItem(THEME_KEY) === '1') {
+        document.body.classList.add('dark-mode');
+      }
+      const qsLang = new URLSearchParams(window.location.search).get('lang');
+      const savedLang = localStorage.getItem(LANG_KEY);
+      if (qsLang === 'nl' || qsLang === 'en') {
+        currentLang = qsLang;
+      } else if (savedLang === 'nl' || savedLang === 'en') {
+        currentLang = savedLang;
+      } else if ((navigator.language || '').toLowerCase().startsWith('nl')) {
+        currentLang = 'nl';
+      }
+    } catch {}
+
+    document.documentElement.lang = currentLang;
+    const dict = COPY[currentLang];
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const key = el.getAttribute('data-i18n');
+      if (key && dict[key] !== undefined) el.innerHTML = dict[key];
+    });
+  </script>
+</body>
+</html>

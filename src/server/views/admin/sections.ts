@@ -183,6 +183,25 @@ export function renderOptionsRoot(ui: AdminUiStrings): string {
             </span>
             <span class="option-right"><span class="chevron" aria-hidden="true">›</span></span>
           </button>
+
+          <button type="button" class="option-row" onclick="openOption('call')">
+            <span class="option-left">
+              <span class="option-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="23 7 16 12 23 17 23 7" />
+                  <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+                </svg>
+              </span>
+              <span>
+                <span class="option-title" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span>${escapeHtml(ui.settings.videoCallTitle)}</span>
+                  <span class="beta-badge">${escapeHtml(ui.settings.videoCallBetaBadge)}</span>
+                </span>
+                <span class="option-desc" style="display:block;">${escapeHtml(ui.settings.videoCallSummary)}</span>
+              </span>
+            </span>
+            <span class="option-right"><span class="chevron" aria-hidden="true">›</span></span>
+          </button>
         </div>
       </div>`;
 }
@@ -438,40 +457,6 @@ export function renderSettingsView(
 
         <hr class="sub-divider" />
 
-
-        <details class="beta-section" style="margin-top:12px;">
-          <summary class="beta-summary">
-            <svg class="beta-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
-            <span class="beta-summary-text">
-              <span class="beta-summary-title">
-                <span>${escapeHtml(ui.settings.videoCallTitle)}</span>
-                <span class="beta-badge">${escapeHtml(ui.settings.videoCallBetaBadge)}</span>
-              </span>
-              <span class="beta-summary-sub">${escapeHtml(ui.settings.videoCallSummary)}</span>
-            </span>
-            <svg class="beta-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-          </summary>
-          <p class="muted" style="margin:10px 0 12px;">${escapeHtml(ui.settings.videoCallDesc)}</p>
-          <div>
-            <label for="setting-video-enabled">${escapeHtml(ui.settings.videoCallEnabledLabel)}</label>
-            <select id="setting-video-enabled" onchange="saveVideoCallSetting(this.value === 'true')">
-              <option value="false" ${!vm.videoCall.enabled ? 'selected' : ''}>${escapeHtml(ui.settings.videoCallOff)}</option>
-              <option value="true" ${vm.videoCall.enabled ? 'selected' : ''}>${escapeHtml(ui.settings.videoCallOn)}</option>
-            </select>
-          </div>
-          <div id="video-call-actions" class="actions ${vm.videoCall.enabled ? '' : 'hidden'}" style="margin-top:10px;">
-            <button type="button" class="secondary icon-btn" onclick="startVideoCall()">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
-              <span>${escapeHtml(ui.settings.startCallBtn)}</span>
-            </button>
-            <button type="button" class="secondary icon-btn" onclick="endVideoCall()">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
-              <span>${escapeHtml(ui.settings.endCallBtn)}</span>
-            </button>
-          </div>
-          <div id="video-call-status" class="status-msg" role="status"></div>
-        </details>
-
         <details class="beta-section" style="margin-top:12px;">
           <summary class="beta-summary">
             <svg class="beta-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -539,5 +524,44 @@ export function renderSettingsView(
             <div id="tablet-qr-status" class="status-msg" role="status"></div>
           </div>
         </details>
+      </div>`;
+}
+
+export function renderCallView(vm: DashboardViewModel, ui: AdminUiStrings): string {
+  return `<div id="view-call" class="hidden">
+        <div class="detail-bar">
+          <button type="button" class="secondary back-btn" onclick="openOption(null)">← ${escapeHtml(ui.nav.backToAll)}</button>
+          <h2 class="detail-title" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span>${escapeHtml(ui.settings.videoCallTitle)}</span>
+            <span class="beta-badge">${escapeHtml(ui.settings.videoCallBetaBadge)}</span>
+          </h2>
+        </div>
+        <p class="muted" style="margin:0 0 12px;">${escapeHtml(ui.settings.videoCallDesc)}</p>
+        <div>
+          <label for="setting-video-enabled">${escapeHtml(ui.settings.videoCallEnabledLabel)}</label>
+          <select id="setting-video-enabled" onchange="saveVideoCallSetting(this.value === 'true')">
+            <option value="false" ${!vm.videoCall.enabled ? 'selected' : ''}>${escapeHtml(ui.settings.videoCallOff)}</option>
+            <option value="true" ${vm.videoCall.enabled ? 'selected' : ''}>${escapeHtml(ui.settings.videoCallOn)}</option>
+          </select>
+        </div>
+        <div id="video-call-captions-wrap" class="${vm.videoCall.enabled ? '' : 'hidden'}" style="margin-top:12px;">
+          <label for="setting-video-captions">${escapeHtml(ui.settings.videoCallCaptionsLabel)}</label>
+          <select id="setting-video-captions" onchange="saveVideoCallCaptionLanguage(this.value)">
+            <option value="off" ${vm.videoCall.captionLanguage === 'off' ? 'selected' : ''}>${escapeHtml(ui.settings.videoCallCaptionsOff)}</option>
+            <option value="nl" ${vm.videoCall.captionLanguage === 'nl' ? 'selected' : ''}>${escapeHtml(ui.settings.videoCallCaptionsNl)}</option>
+            <option value="en" ${vm.videoCall.captionLanguage === 'en' ? 'selected' : ''}>${escapeHtml(ui.settings.videoCallCaptionsEn)}</option>
+          </select>
+        </div>
+        <div id="video-call-status" class="status-msg" role="status"></div>
+        <div id="video-call-actions" class="actions ${vm.videoCall.enabled ? '' : 'hidden'}">
+          <button type="button" class="secondary icon-btn" onclick="endVideoCall()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
+            <span>${escapeHtml(ui.settings.endCallBtn)}</span>
+          </button>
+          <button type="button" class="icon-btn" onclick="startVideoCall()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+            <span>${escapeHtml(ui.settings.startCallBtn)}</span>
+          </button>
+        </div>
       </div>`;
 }

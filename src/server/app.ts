@@ -6,6 +6,7 @@ import {
   buildDashboardViewModel,
   resolveActiveLanguage,
   resolveRecipientName,
+  resolveVideoCallSettings,
 } from '../display/viewModel.js';
 import { createRequireActiveCall, createRequireAdmin, createRequireDisplay } from './auth.js';
 import { createAuthRateLimiter } from './rateLimit.js';
@@ -289,11 +290,26 @@ img { display: block; margin: 0 auto; max-width: 100%; max-height: 100%; width: 
   // Built-in private WebRTC caller page (gated by the active 128-bit call ID + rate limiter)
   app.get('/call/:id', requireActiveCallPage, (_req, res) => {
     const active = res.locals.activeCall;
+    const { captionLanguage } = resolveVideoCallSettings(db);
+    if (captionLanguage !== 'off') {
+      res.setHeader(
+        'Content-Security-Policy',
+        "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'",
+      );
+      // Enable SharedArrayBuffer on /call/:id so TinyASR WASM runs multi-threaded (~3-4x faster)
+      res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+      res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+    }
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     res.send(
-      renderCallPage(active, resolveRecipientName(db, config), resolveActiveLanguage(db, config)),
+      renderCallPage(
+        active,
+        resolveRecipientName(db, config),
+        resolveActiveLanguage(db, config),
+        captionLanguage,
+      ),
     );
   });
 

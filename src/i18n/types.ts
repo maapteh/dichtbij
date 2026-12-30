@@ -193,6 +193,10 @@ export interface AdminUiStrings {
     videoCallEnabledLabel: string;
     videoCallOff: string;
     videoCallOn: string;
+    videoCallCaptionsLabel: string;
+    videoCallCaptionsOff: string;
+    videoCallCaptionsNl: string;
+    videoCallCaptionsEn: string;
     startCallBtn: string;
     endCallBtn: string;
     tabletQrTitle: string;
@@ -246,6 +250,11 @@ export interface CallTranslations {
   unmute: string;
   camOff: string;
   camOn: string;
+  captionsOn: string;
+  captionsOff: string;
+  captionsLoading: string;
+  captionsError: string;
+  captionsUnsupported: string;
   hangup: string;
   permissionError: string;
   kiosk: {

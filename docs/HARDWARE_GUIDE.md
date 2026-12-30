@@ -22,21 +22,29 @@ A mid-size Android tablet (10"–11") or iPad in a simple wooden/acrylic tableto
 - **Mounting**: Keep the charging cable neatly routed behind a stand or frame so it looks like a warm bedside clock rather than a gadget.
 
 ### Beta Video Calling & Kiosk Ring Sound
-Dichtbij includes an optional, off-by-default **Video Calling (Beta)** feature (`/admin → Settings → Video calling`) that runs 100% privately via built-in 1-to-1 WebRTC on your own server — no third-party video servers, no accounts, and no login.
+Dichtbij includes an optional, off-by-default **Video Calling (Beta)** feature (`/admin → Video calling`) that runs 100% privately via built-in 1-to-1 WebRTC on your own server — no third-party video servers, no accounts, and no login.
 
 #### How a call works (Sender → Receiver)
 
 <img src="dichtbij-call-beta.png" alt="Dichtbij Beta incoming video call screen on a tablet showing caller photo with pulsating ring, Decline button on the left, and Answer button on the right" width="680" />
 
 1. **Family member (sender)**:
-   - Sends `/call` in the private Telegram group (or clicks **Start video call** in `/admin → Settings`).
-   - Opens the private `/call/<id>` link on their phone or laptop (shows their camera preview and *"Waiting for Mama to answer..."*, with simple **Mute**, **Camera**, and **Hang up** controls).
-   - Their Telegram **display name** (e.g. *Maarten (zoon)*) and cached profile photo are automatically sent to the tablet.
+   - Enables Video Calling under `/admin → Video calling`, then sends `/call` in the private Telegram group or clicks **Start video call** in `/admin → Video calling`.
+   - Opens the private `/call/<id>` link on their phone or laptop (shows their camera preview and *"Waiting for Mama to answer..."*, with simple **Mute**, **Camera**, optional **Captions**, and **Hang up** controls).
+   - Their Telegram or custom **display name** (e.g. *Maarten (zoon)*) and cached profile photo are automatically sent to the tablet.
 2. **Loved one on the tablet (receiver)**:
    - A full-screen incoming call screen appears with the caller's photo inside a gentle pulsating ring, a soft repeating chime, and two unmistakable buttons: **Decline** (red, left) and **Answer** (green, right).
    - **Privacy first**: Camera and microphone never turn on automatically — she always chooses whether to tap **Answer** or **Decline**.
-   - Tapping **Answer** opens full-screen live video with one large red **Hang up** button.
+   - Tapping **Answer** opens full-screen live video with one large red **Hang up** button (and large, high-contrast live subtitles at the bottom when the caller turns on captions).
    - Tapping **Decline** or **Hang up** on either side ends the call immediately on both screens and returns the tablet to the daily dashboard.
+
+#### Optional 100% On-Device Live Captions (TinyASR WebAssembly)
+For loved ones who are hard of hearing, you can optionally enable **Live captions (100% on-device)** under `/admin → Video calling`:
+
+- **Off by default**: When set to **Off**, the Captions button is hidden, the `/api/call/:id/asr/:file` endpoint returns `404`, and `/call/:id` keeps the strict default CSP.
+- **Single-language allowlist**: Choose **Dutch** (~41 MB one-time download) or **English** (~36 MB one-time download). Only that single language pack is permitted on your server.
+- **100% private — zero cloud speech API**: Speech recognition runs locally on the **caller's** device inside a sandboxed multi-threaded [TinyASR](https://github.com/dkaraush/tinyasr) WebAssembly worker (`COOP`/`COEP` is scoped strictly to `/call/:id`). Audio never leaves the caller's device; only plain text is sent over the encrypted WebRTC DataChannel to the tablet (0 MB model download on a Prepaid SIM tablet).
+- **Supply-chain verified & auto-cached**: Every WASM binary and model file is commit-pinned, verified against exact byte size and SHA-256 before caching in `./data/asr/` (with `.sha256` sidecars) and in the caller's browser Cache API. Maintainers can check for or apply upstream updates with `npm run check:tinyasr` (or `npm run check:tinyasr -- --write`).
 
 #### Kiosk ring-sound & browser setup
 Because modern browsers block autoplay audio until a page has received a user gesture, configure kiosk sound once during tablet setup:

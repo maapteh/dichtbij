@@ -627,6 +627,27 @@ export function renderKioskPage(
       transform: scaleX(-1);
       background: #111827;
     }
+    .call-captions {
+      position: absolute;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      max-width: min(86%, 820px);
+      padding: 14px 24px;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.88);
+      border: 2px solid rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+      font-size: clamp(1.35rem, calc(2.6vw * var(--text-scale, 1)), 2.2rem);
+      font-weight: 800;
+      line-height: 1.3;
+      text-align: center;
+      pointer-events: none;
+      display: none;
+    }
+    .call-captions.visible {
+      display: block;
+    }
     .call-hangup-bar {
       padding: 14px 20px;
       background: #0f1419;
@@ -691,6 +712,7 @@ export function renderKioskPage(
       <div id="call-webrtc-stage" class="call-webrtc-stage">
         <video id="call-remote-video" class="call-remote-video" autoplay playsinline></video>
         <video id="call-local-video" class="call-local-video" autoplay playsinline muted></video>
+        <div id="call-captions" class="call-captions" aria-live="polite" aria-atomic="true"></div>
       </div>
       <div class="call-hangup-bar">
         <button type="button" id="call-hangup-btn" class="call-btn call-btn-decline">
@@ -948,6 +970,35 @@ export function renderKioskPage(
       const localEl = document.getElementById('call-local-video');
       if (remoteEl) remoteEl.srcObject = null;
       if (localEl) localEl.srcObject = null;
+      clearCallCaptions();
+    }
+
+    let captionClearTimer = null;
+
+    function clearCallCaptions() {
+      if (captionClearTimer) {
+        clearTimeout(captionClearTimer);
+        captionClearTimer = null;
+      }
+      const el = document.getElementById('call-captions');
+      if (el) {
+        el.textContent = '';
+        el.classList.remove('visible');
+      }
+    }
+
+    function showCallCaption(text) {
+      const el = document.getElementById('call-captions');
+      if (!el) return;
+      const clean = String(text || '').trim();
+      if (!clean) {
+        clearCallCaptions();
+        return;
+      }
+      el.textContent = clean;
+      el.classList.add('visible');
+      if (captionClearTimer) clearTimeout(captionClearTimer);
+      captionClearTimer = setTimeout(clearCallCaptions, 7500);
     }
 
     async function sendCalleeSignal(callId, type, payload) {
@@ -985,6 +1036,17 @@ export function renderKioskPage(
       callPc.ontrack = (ev) => {
         if (ev.streams && ev.streams[0]) {
           document.getElementById('call-remote-video').srcObject = ev.streams[0];
+        }
+      };
+      callPc.ondatachannel = (ev) => {
+        if (ev.channel && ev.channel.label === 'captions') {
+          ev.channel.onmessage = (msgEv) => {
+            try {
+              const payload = JSON.parse(String(msgEv.data || '{}'));
+              showCallCaption(payload.text || '');
+            } catch {}
+          };
+          ev.channel.onclose = clearCallCaptions;
         }
       };
       callPc.onicecandidate = (ev) => {

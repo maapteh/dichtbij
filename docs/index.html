@@ -434,6 +434,17 @@
       color: var(--muted);
       font-size: 0.95rem;
     }
+    .beta-callout a {
+      color: var(--brand-deep);
+      font-weight: 800;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 2px;
+      white-space: nowrap;
+    }
+    .beta-callout a:hover {
+      color: var(--brand);
+    }
     @media (max-width: 860px) {
       .grid-3 { grid-template-columns: minmax(0, 1fr); }
     }
@@ -766,7 +777,7 @@
             <span class="beta-tag" data-i18n="betaTag">Beta</span>
             <h3 id="beta-heading" data-i18n="betaTitle">Optional Beta Features (Off by Default)</h3>
           </div>
-          <p data-i18n="betaDesc">Want to experiment? Enable built-in <strong>private 1-to-1 WebRTC video calling</strong> under <code>/admin → Settings</code> (no third-party video servers, no accounts, always requires an explicit tap on the big green Answer button for privacy). See the Hardware Guide for kiosk ring-sound setup.</p>
+          <p data-i18n="betaDesc">Want to experiment? Enable built-in <strong>private 1-to-1 WebRTC video calling</strong> under <code>/admin → Video calling</code> (no third-party video servers, no accounts, always requires an explicit tap on the big green Answer button, plus optional 100% on-device live captions via TinyASR WebAssembly). <a href="video-calling.html">Read the Video Calling guide →</a></p>
         </aside>
       </div>
     </section>
@@ -886,7 +897,7 @@ docker compose up -d --build</code></pre>
         f6Desc: 'Runs on Node.js 26 + built-in SQLite in a shell-free distroless (FROM scratch) container using ~90 MB RAM and <1% CPU — free on a Raspberry Pi or ~€2/mo in the cloud.',
         betaTag: 'Beta',
         betaTitle: 'Optional Beta Features (Off by Default)',
-        betaDesc: 'Want to experiment? Enable built-in <strong>private 1-to-1 WebRTC video calling</strong> under <code>/admin → Settings</code> (no third-party video servers, no accounts, always requires an explicit tap on the big green Answer button for privacy). See the Hardware Guide for kiosk ring-sound setup.',
+        betaDesc: 'Want to experiment? Enable built-in <strong>private 1-to-1 WebRTC video calling</strong> under <code>/admin → Video calling</code> (no third-party video servers, no accounts, always requires an explicit tap on the big green Answer button, plus optional 100% on-device live captions via TinyASR WebAssembly). <a href="video-calling.html">Read the Video Calling guide →</a>',
         setupTitle: 'Up and running in 2 minutes',
         setupSub: 'Test locally on your laptop first, then run 24/7 on a Raspberry Pi or small home server.',
         qsLocalTitle: 'Local Quick Start (Node.js 26 LTS+)',
@@ -956,7 +967,7 @@ docker compose up -d --build</code></pre>
         f6Desc: 'Draait op Node.js 26 + ingebouwde SQLite in een shell-vrije distroless (FROM scratch) container op ~90 MB RAM en <1% CPU — gratis op een Raspberry Pi of ~€2/mnd in de cloud.',
         betaTag: 'Bèta',
         betaTitle: 'Optionele bèta-functies (standaard uit)',
-        betaDesc: 'Wil je experimenteren? Zet ingebouwd <strong>privé 1-op-1 WebRTC videobellen</strong> aan onder <code>/admin → Instellingen</code> (geen externe videoserver, geen accounts, en altijd expliciet opnemen met één grote groene knop voor privacy). Zie de Hardwaregids voor kiosk-beltoon instellingen.',
+        betaDesc: 'Wil je experimenteren? Zet ingebouwd <strong>privé 1-op-1 WebRTC videobellen</strong> aan onder <code>/admin → Videobellen</code> (geen externe videoserver, geen accounts, altijd expliciet opnemen met één grote groene knop, plus optionele 100% lokale live ondertiteling via TinyASR WebAssembly). <a href="video-calling.html">Lees de Videobellen-gids →</a>',
         setupTitle: 'Binnen 2 minuten aan de slag',
         setupSub: 'Probeer het eerst lokaal op je laptop en draai daarna 24/7 op een Raspberry Pi of kleine thuisserver.',
         qsLocalTitle: 'Lokaal testen (Node.js 26 LTS+)',
