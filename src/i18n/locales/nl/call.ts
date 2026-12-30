@@ -20,6 +20,8 @@ export const nlCall: CallTranslations = {
     answer: 'Opnemen',
     decline: 'Afwijzen',
     hangup: 'Ophangen',
+    camOn: 'Mijn beeld aan',
+    camOff: 'Mijn beeld uit',
     calling: (callerName) => `${callerName} belt...`,
     tapToAnswerHint: 'Tik op de groene knop om te praten.',
   },

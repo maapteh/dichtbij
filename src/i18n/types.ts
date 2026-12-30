@@ -281,6 +281,8 @@ export interface CallTranslations {
     answer: string;
     decline: string;
     hangup: string;
+    camOn: string;
+    camOff: string;
     calling: (callerName: string) => string;
     tapToAnswerHint: string;
   };

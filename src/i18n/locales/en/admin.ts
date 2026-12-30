@@ -41,7 +41,7 @@ export function enAdmin(recipientName: string): AdminUiStrings {
       visitDesc: 'Schedule who is coming to visit and when',
       actTitle: 'Activities',
       actDesc: 'One-off or weekly repeating daily activities',
-      menuTitle: 'Meals & Weekly Menu',
+      menuTitle: 'Weekly Menu',
       menuDesc: 'Scan a weekly menu photo or add a meal',
       settingsTitle: 'Settings',
       settingsDesc: 'Recipient name, language, theme, data usage, and Telegram',

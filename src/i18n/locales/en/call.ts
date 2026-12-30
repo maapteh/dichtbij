@@ -20,6 +20,8 @@ export const enCall: CallTranslations = {
     answer: 'Answer',
     decline: 'Decline',
     hangup: 'Hang up',
+    camOn: 'My video on',
+    camOff: 'My video off',
     calling: (callerName) => `${callerName} is calling...`,
     tapToAnswerHint: 'Tap the green button to talk.',
   },

@@ -17,7 +17,7 @@ export function renderAdminClientScript(
     const NIGHT_KEY = 'dichtbij_admin_night_preview_v1';
     const TAB_KEY = 'dichtbij_admin_preview_tab_v1';
     const SENDER_KEY = 'dichtbij_admin_last_sender_v1';
-    const OPTION_VIEWS = ['messages', 'visits', 'activities', 'menu', 'settings', 'call', 'reminders'];
+    const OPTION_VIEWS = ['visits', 'activities', 'reminders', 'menu', 'messages', 'call', 'settings'];
 
     let lastExtractedMeals = [];
     let cachedActivities = [];

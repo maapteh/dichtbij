@@ -300,11 +300,11 @@ export function renderKioskPage(
     .reminder-list {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 6px;
     }
 
     .reminder-heading {
-      font-size: clamp(1.05rem, calc(1.65vw * var(--text-scale, 1)), 1.3rem);
+      font-size: clamp(1rem, calc(1.55vw * var(--text-scale, 1)), 1.25rem);
       font-weight: 700;
       color: var(--text-muted);
       margin-bottom: 2px;
@@ -312,12 +312,12 @@ export function renderKioskPage(
 
     .reminder-item {
       display: flex;
-      align-items: flex-start;
-      gap: 14px;
+      align-items: center;
+      gap: 12px;
       width: 100%;
-      padding: 6px 4px;
+      padding: 4px 2px;
       border: none;
-      border-radius: 12px;
+      border-radius: 10px;
       background: transparent;
       color: var(--text);
       font: inherit;
@@ -326,8 +326,8 @@ export function renderKioskPage(
 
     button.reminder-item {
       cursor: pointer;
-      min-height: 52px;
-      padding: 8px 10px;
+      min-height: 44px;
+      padding: 6px 10px;
       margin: 0 -10px;
       width: calc(100% + 20px);
     }
@@ -343,29 +343,29 @@ export function renderKioskPage(
 
     .reminder-icon {
       flex-shrink: 0;
-      margin-top: 2px;
       color: var(--accent);
     }
 
     .reminder-body {
       display: flex;
-      flex-direction: column;
-      gap: 2px;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0 10px;
       min-width: 0;
+      line-height: 1.3;
     }
 
     .reminder-time {
-      font-size: clamp(1rem, calc(1.55vw * var(--text-scale, 1)), 1.25rem);
+      font-size: clamp(1.05rem, calc(1.65vw * var(--text-scale, 1)), 1.35rem);
       font-weight: 700;
       color: var(--accent);
       font-variant-numeric: tabular-nums;
-      line-height: 1.2;
+      flex-shrink: 0;
     }
 
     .reminder-title {
-      font-size: clamp(1.25rem, calc(2.05vw * var(--text-scale, 1)), 1.65rem);
+      font-size: clamp(1.15rem, calc(1.85vw * var(--text-scale, 1)), 1.5rem);
       font-weight: 700;
-      line-height: 1.28;
     }
 
     .reminder-item.is-done .reminder-title,
@@ -708,6 +708,10 @@ export function renderKioskPage(
       border: 2px solid rgba(255, 255, 255, 0.35);
       transform: scaleX(-1);
       background: #111827;
+      display: none;
+    }
+    .call-local-video.visible {
+      display: block;
     }
     .call-captions {
       position: absolute;
@@ -735,11 +739,22 @@ export function renderKioskPage(
       background: #0f1419;
       display: flex;
       justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
     }
-    .call-hangup-bar .call-btn-decline {
+    .call-hangup-bar .call-btn {
       min-height: 60px;
       font-size: 1.25rem;
-      padding: 12px 36px;
+      padding: 12px 32px;
+    }
+    .call-btn-cam {
+      background: #1e293b;
+      color: #ffffff;
+      border: 2px solid #475569;
+    }
+    .call-btn-cam.is-on {
+      background: #005b82;
+      border-color: #38bdf8;
     }
   </style>
 </head>
@@ -798,6 +813,10 @@ export function renderKioskPage(
         <div id="call-captions" class="call-captions" aria-live="polite" aria-atomic="true"></div>
       </div>
       <div class="call-hangup-bar">
+        <button type="button" id="call-cam-btn" class="call-btn call-btn-cam" aria-pressed="false">
+          <svg id="call-cam-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          <span id="call-cam-label"></span>
+        </button>
         <button type="button" id="call-hangup-btn" class="call-btn call-btn-decline">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
           <span id="call-hangup-label"></span>
@@ -1090,11 +1109,83 @@ export function renderKioskPage(
         callStream.getTracks().forEach((t) => t.stop());
         callStream = null;
       }
+      if (callVideoTrack) {
+        try { callVideoTrack.stop(); } catch {}
+        callVideoTrack = null;
+      }
+      callVideoSender = null;
       const remoteEl = document.getElementById('call-remote-video');
       const localEl = document.getElementById('call-local-video');
       if (remoteEl) remoteEl.srcObject = null;
-      if (localEl) localEl.srcObject = null;
+      if (localEl) {
+        localEl.srcObject = null;
+        localEl.classList.remove('visible');
+      }
+      updateCalleeCamUi(false);
       clearCallCaptions();
+    }
+
+    let callVideoTrack = null;
+    let callVideoSender = null;
+
+    function updateCalleeCamUi(isOn) {
+      const btn = document.getElementById('call-cam-btn');
+      const icon = document.getElementById('call-cam-icon');
+      const label = document.getElementById('call-cam-label');
+      const callLabels = currentData && currentData.labels && currentData.labels.call;
+      if (btn) {
+        btn.classList.toggle('is-on', Boolean(isOn));
+        btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+      }
+      if (icon) {
+        icon.innerHTML = isOn
+          ? '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>'
+          : '<path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"/><line x1="1" y1="1" x2="23" y2="23"/>';
+      }
+      if (label && callLabels) {
+        label.textContent = isOn ? callLabels.camOff : callLabels.camOn;
+      }
+    }
+
+    async function toggleCalleeCamera() {
+      if (!callPc) return;
+      const localEl = document.getElementById('call-local-video');
+      if (callVideoTrack) {
+        const prev = callVideoTrack;
+        callVideoTrack = null;
+        try {
+          if (callVideoSender) await callVideoSender.replaceTrack(null);
+        } catch {}
+        try { prev.stop(); } catch {}
+        if (localEl) {
+          localEl.srcObject = null;
+          localEl.classList.remove('visible');
+        }
+        updateCalleeCamUi(false);
+        return;
+      }
+
+      try {
+        const camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        const track = camStream.getVideoTracks()[0];
+        if (!track || !callPc) {
+          camStream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        callVideoTrack = track;
+        if (callVideoSender) {
+          await callVideoSender.replaceTrack(track);
+        } else {
+          callVideoSender = callPc.addTrack(track, camStream);
+        }
+        if (localEl) {
+          localEl.srcObject = new MediaStream([track]);
+          localEl.classList.add('visible');
+        }
+        updateCalleeCamUi(true);
+      } catch {
+        updateCalleeCamUi(false);
+      }
     }
 
     let captionClearTimer = null;
@@ -1138,15 +1229,10 @@ export function renderKioskPage(
     async function startWebRtcCallee(call) {
       teardownWebRtc();
 
+      // Privacy by default: only open microphone on Answer; camera stays physically OFF until tapped
       try {
-        callStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        document.getElementById('call-local-video').srcObject = callStream;
-      } catch {
-        // Fallback: allow audio-only or receive-only if camera unavailable
-        try {
-          callStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        } catch {}
-      }
+        callStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      } catch {}
 
       callPc = new RTCPeerConnection({
         iceServers: [
@@ -1186,6 +1272,13 @@ export function renderKioskPage(
         const msg = JSON.parse(ev.data);
         if (msg.type === 'offer' && msg.payload) {
           await callPc.setRemoteDescription(new RTCSessionDescription(msg.payload));
+          const vt = callPc
+            .getTransceivers()
+            .find((t) => t.receiver && t.receiver.track && t.receiver.track.kind === 'video');
+          if (vt) {
+            vt.direction = 'sendrecv';
+            callVideoSender = vt.sender;
+          }
           const answer = await callPc.createAnswer();
           await callPc.setLocalDescription(answer);
           await sendCalleeSignal(call.id, 'answer', answer);
@@ -1244,6 +1337,7 @@ export function renderKioskPage(
       document.getElementById('call-accept-label').textContent = callLabels.answer;
       document.getElementById('call-decline-label').textContent = callLabels.decline;
       document.getElementById('call-hangup-label').textContent = callLabels.hangup;
+      updateCalleeCamUi(Boolean(callVideoTrack));
 
       if (currentCallId === call.id) return;
       currentCallId = call.id;
@@ -1274,6 +1368,7 @@ export function renderKioskPage(
       document.getElementById('call-accept-btn').onclick = () => openCallRoom(call);
       document.getElementById('call-decline-btn').onclick = dismissActiveCall;
       document.getElementById('call-hangup-btn').onclick = dismissActiveCall;
+      document.getElementById('call-cam-btn').onclick = () => void toggleCalleeCamera();
     }
 
     async function toggleReminder(id) {

@@ -41,7 +41,7 @@ export function nlAdmin(recipientName: string): AdminUiStrings {
       visitDesc: 'Plan wie wanneer langskomt op het scherm',
       actTitle: 'Activiteiten',
       actDesc: 'Eenmalige of wekelijks herhalende activiteiten',
-      menuTitle: 'Eten & Weekmenu',
+      menuTitle: 'Weekmenu',
       menuDesc: 'Scan een weekmenu-foto of voeg een maaltijd toe',
       settingsTitle: 'Instellingen',
       settingsDesc: 'Naam op het scherm, taal, thema, dataverbruik en Telegram',

@@ -36,7 +36,7 @@ Dichtbij includes an optional, off-by-default **Video Calling (Beta)** feature (
    - A full-screen incoming call screen appears with the caller's photo inside a gentle pulsating ring, a soft repeating chime, and two unmistakable buttons: **Decline** (red, left) and **Answer** (green, right).
    - **Privacy first**: Camera and microphone never turn on automatically — your loved one always chooses whether to tap **Answer** or **Decline**.
    - **Quiet night hours**: Starting new calls (via Telegram `/call` or `/admin`) is automatically blocked during configured night hours (`nightStartHour`–`nightEndHour` in Settings) so a ringing tablet never wakes or disorients your loved one.
-   - Tapping **Answer** opens full-screen live video with one large red **Hang up** button (and large, high-contrast live subtitles at the bottom when the caller turns on captions).
+   - Tapping **Answer** opens full-screen live video of the caller with audio on and the tablet's own camera **physically off by default** (so your loved one is never unexpectedly visible), plus two clear buttons: **My video on / off** and a large red **Hang up** button (and large, high-contrast live subtitles at the bottom when the caller turns on captions).
    - Tapping **Decline** or **Hang up** on either side ends the call immediately on both screens and returns the tablet to the daily dashboard.
 
 #### Optional 100% On-Device Live Captions (TinyASR WebAssembly)

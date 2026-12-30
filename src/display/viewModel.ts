@@ -126,6 +126,8 @@ export interface DashboardViewModel {
       answer: string;
       decline: string;
       hangup: string;
+      camOn: string;
+      camOff: string;
       calling: string;
       tapToAnswerHint: string;
     };
@@ -440,6 +442,8 @@ export function buildDashboardViewModel(
         answer: callT.kiosk.answer,
         decline: callT.kiosk.decline,
         hangup: callT.kiosk.hangup,
+        camOn: callT.kiosk.camOn,
+        camOff: callT.kiosk.camOff,
         calling: activeCall ? callT.kiosk.calling(activeCall.callerName) : '',
         tapToAnswerHint: callT.kiosk.tapToAnswerHint,
       },

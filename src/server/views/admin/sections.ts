@@ -93,24 +93,6 @@ export function renderOptionsRoot(ui: AdminUiStrings): string {
         <h2 class="section-head">${escapeHtml(ui.nav.optionsTitle)}</h2>
         <p class="muted">${escapeHtml(ui.nav.optionsSub)}</p>
         <div class="option-list">
-          <button type="button" class="option-row" onclick="openOption('messages')">
-            <span class="option-left">
-              <span class="option-icon">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M21 12a8.5 8.5 0 0 1-8.5 8.5c-1.4 0-2.7-.3-3.9-.9L3 21l1.4-5.1A8.5 8.5 0 1 1 21 12z" />
-                  <line x1="8.5" y1="10.5" x2="15.5" y2="10.5" />
-                  <line x1="8.5" y1="14" x2="13" y2="14" />
-                </svg>
-                <span id="badge-messages" class="icon-badge is-zero" aria-label="0 ${escapeHtml(ui.nav.countActive)}">0</span>
-              </span>
-              <span>
-                <span class="option-title" style="display:block;">${escapeHtml(ui.nav.msgTitle)}</span>
-                <span class="option-desc" style="display:block;">${escapeHtml(ui.nav.msgDesc)}</span>
-              </span>
-            </span>
-            <span class="option-right"><span class="chevron" aria-hidden="true">›</span></span>
-          </button>
-
           <button type="button" class="option-row" onclick="openOption('visits')">
             <span class="option-left">
               <span class="option-icon">
@@ -150,6 +132,26 @@ export function renderOptionsRoot(ui: AdminUiStrings): string {
             <span class="option-right"><span class="chevron" aria-hidden="true">›</span></span>
           </button>
 
+          <button type="button" class="option-row" onclick="openOption('reminders')">
+            <span class="option-left">
+              <span class="option-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="3" />
+                  <polyline points="8 12 11 15 16 9" />
+                </svg>
+                <span id="badge-reminders" class="icon-badge is-zero" aria-label="0 ${escapeHtml(ui.nav.countActive)}">0</span>
+              </span>
+              <span>
+                <span class="option-title" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span>${escapeHtml(ui.reminders.navTitle)}</span>
+                  <span class="beta-badge">${escapeHtml(ui.settings.videoCallBetaBadge)}</span>
+                </span>
+                <span class="option-desc" style="display:block;">${escapeHtml(ui.reminders.navDesc)}</span>
+              </span>
+            </span>
+            <span class="option-right"><span class="chevron" aria-hidden="true">›</span></span>
+          </button>
+
           <button type="button" class="option-row" onclick="openOption('menu')">
             <span class="option-left">
               <span class="option-icon">
@@ -168,21 +170,19 @@ export function renderOptionsRoot(ui: AdminUiStrings): string {
             <span class="option-right"><span class="chevron" aria-hidden="true">›</span></span>
           </button>
 
-          <button type="button" class="option-row" onclick="openOption('settings')">
+          <button type="button" class="option-row" onclick="openOption('messages')">
             <span class="option-left">
               <span class="option-icon">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <line x1="4" y1="7" x2="20" y2="7" />
-                  <circle cx="9" cy="7" r="2.2" fill="var(--icon-bg, #EBF9FF)" />
-                  <line x1="4" y1="12" x2="20" y2="12" />
-                  <circle cx="15" cy="12" r="2.2" fill="var(--icon-bg, #EBF9FF)" />
-                  <line x1="4" y1="17" x2="20" y2="17" />
-                  <circle cx="10" cy="17" r="2.2" fill="var(--icon-bg, #EBF9FF)" />
+                  <path d="M21 12a8.5 8.5 0 0 1-8.5 8.5c-1.4 0-2.7-.3-3.9-.9L3 21l1.4-5.1A8.5 8.5 0 1 1 21 12z" />
+                  <line x1="8.5" y1="10.5" x2="15.5" y2="10.5" />
+                  <line x1="8.5" y1="14" x2="13" y2="14" />
                 </svg>
+                <span id="badge-messages" class="icon-badge is-zero" aria-label="0 ${escapeHtml(ui.nav.countActive)}">0</span>
               </span>
               <span>
-                <span class="option-title" style="display:block;">${escapeHtml(ui.nav.settingsTitle)}</span>
-                <span class="option-desc" style="display:block;">${escapeHtml(ui.nav.settingsDesc)}</span>
+                <span class="option-title" style="display:block;">${escapeHtml(ui.nav.msgTitle)}</span>
+                <span class="option-desc" style="display:block;">${escapeHtml(ui.nav.msgDesc)}</span>
               </span>
             </span>
             <span class="option-right"><span class="chevron" aria-hidden="true">›</span></span>
@@ -207,21 +207,21 @@ export function renderOptionsRoot(ui: AdminUiStrings): string {
             <span class="option-right"><span class="chevron" aria-hidden="true">›</span></span>
           </button>
 
-          <button type="button" class="option-row" onclick="openOption('reminders')">
+          <button type="button" class="option-row" onclick="openOption('settings')">
             <span class="option-left">
               <span class="option-icon">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="3" y="4" width="18" height="16" rx="3" />
-                  <polyline points="8 12 11 15 16 9" />
+                  <line x1="4" y1="7" x2="20" y2="7" />
+                  <circle cx="9" cy="7" r="2.2" fill="var(--icon-bg, #EBF9FF)" />
+                  <line x1="4" y1="12" x2="20" y2="12" />
+                  <circle cx="15" cy="12" r="2.2" fill="var(--icon-bg, #EBF9FF)" />
+                  <line x1="4" y1="17" x2="20" y2="17" />
+                  <circle cx="10" cy="17" r="2.2" fill="var(--icon-bg, #EBF9FF)" />
                 </svg>
-                <span id="badge-reminders" class="icon-badge is-zero" aria-label="0 ${escapeHtml(ui.nav.countActive)}">0</span>
               </span>
               <span>
-                <span class="option-title" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                  <span>${escapeHtml(ui.reminders.navTitle)}</span>
-                  <span class="beta-badge">${escapeHtml(ui.settings.videoCallBetaBadge)}</span>
-                </span>
-                <span class="option-desc" style="display:block;">${escapeHtml(ui.reminders.navDesc)}</span>
+                <span class="option-title" style="display:block;">${escapeHtml(ui.nav.settingsTitle)}</span>
+                <span class="option-desc" style="display:block;">${escapeHtml(ui.nav.settingsDesc)}</span>
               </span>
             </span>
             <span class="option-right"><span class="chevron" aria-hidden="true">›</span></span>
