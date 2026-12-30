@@ -2,7 +2,9 @@
 
 **Dichtbij** *(Dutch for "close by")* is a free, open-source (MIT), self-hostable daily dashboard designed to bring calm, orientation, and warmth to a loved one living away from family.
 
-🌐 **Project Website**: [maapteh.github.io/dichtbij](https://maapteh.github.io/dichtbij/) *(bilingual NL / EN overview + [50-second demo video](https://maapteh.github.io/dichtbij/#demo))*
+🌐 **Project Website**: [maapteh.github.io/dichtbij](https://maapteh.github.io/dichtbij/) *(bilingual NL / EN overview + [1-minute demo video](https://maapteh.github.io/dichtbij/#demo))*
+
+![Dichtbij — Calm daily dashboard for loved ones with Telegram bot, weekly menu OCR, activities, and private video calling](docs/dichtbij-intro.png)
 
 Control everything from **both** your **private family Telegram group** and/or the **built-in Family Admin web app** (`/admin`) - use Telegram on the go, `/admin` from any browser, or both together in real time.
 
