@@ -11,6 +11,7 @@ import {
   renderMessagesView,
   renderOptionsRoot,
   renderPreviewColumn,
+  renderRemindersView,
   renderSettingsView,
   renderVisitsView,
 } from './admin/sections.js';
@@ -73,6 +74,7 @@ export function renderAdminPage(
       ${renderMenuView(vm, ui)}
       ${renderSettingsView(vm, ui, adminSkin)}
       ${renderCallView(vm, ui)}
+      ${renderRemindersView(vm, ui)}
     </section>
   </main>
 

@@ -294,7 +294,65 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
         );
         actBaseline = actDivY + GAP + 13;
       }
+      leftVisualBottom = itemVisualBottom;
     });
+  }
+
+  // Optional Beta daily reminders below meals/activities on the left column
+  const visibleReminders = vm.remindersMode !== 'off' ? (vm.todayReminders ?? []).slice(0, 3) : [];
+  if (visibleReminders.length > 0) {
+    const remDivY = leftVisualBottom + GAP;
+    const remTitleSize = fs(17);
+    const remLineLH = Math.round(remTitleSize * 1.26);
+    const isCheckable = vm.remindersMode === 'checkable';
+    const remTextX = LEFT_X + (isCheckable ? 26 : 16);
+    const remTextW = LEFT_END - remTextX;
+
+    let simBaseline = remDivY + GAP + 14;
+    const preparedReminders = visibleReminders.map((rem) => ({
+      rem,
+      lines: wrapText(`${rem.time} · ${rem.title}`, remTextW, remTitleSize, 2, true, false),
+    }));
+    const remindersToRender: typeof preparedReminders = [];
+    for (const item of preparedReminders) {
+      const neededBottom = simBaseline + Math.max(0, item.lines.length - 1) * remLineLH + 6;
+      if (neededBottom > 466) break;
+      remindersToRender.push(item);
+      simBaseline = neededBottom + 14;
+    }
+
+    if (remindersToRender.length > 0) {
+      parts.push(
+        `<line x1="${LEFT_X}" y1="${remDivY}" x2="${LEFT_END}" y2="${remDivY}" stroke="${dividerInk}" stroke-width="1" />`,
+      );
+      let remY = remDivY + GAP + 14;
+      for (const { rem, lines } of remindersToRender) {
+        const textColor = rem.isCompleted ? mutedInk : ink;
+        const strike = rem.isCompleted ? ' text-decoration="line-through"' : '';
+        if (isCheckable) {
+          const boxY = remY - 13;
+          parts.push(
+            `<rect x="${LEFT_X}" y="${boxY}" width="16" height="16" rx="3" fill="none" stroke="${textColor}" stroke-width="1.6" />`,
+            ...(rem.isCompleted
+              ? [
+                  `<polyline points="${LEFT_X + 3.5},${boxY + 8.5} ${LEFT_X + 6.8},${boxY + 11.8} ${LEFT_X + 12.8},${boxY + 4.5}" fill="none" stroke="${textColor}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />`,
+                ]
+              : []),
+          );
+        } else {
+          parts.push(`<circle cx="${LEFT_X + 5}" cy="${remY - 5}" r="3" fill="${textColor}" />`);
+        }
+
+        let lastY = remY;
+        for (const line of lines) {
+          parts.push(
+            `<text x="${remTextX}" y="${lastY}" font-family="${font}" font-size="${remTitleSize}" font-weight="600" fill="${textColor}"${strike}>${escapeXml(line)}</text>`,
+          );
+          lastY += remLineLH;
+        }
+        remY = lastY + 8;
+      }
+    }
   }
 
   // --- RIGHT COLUMN TOP (50%): VISITS (borderless; equal-gap dividers only between visits or before messages) ---

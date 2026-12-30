@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { addDaysToIsoDate, getZonedDateParts } from '../i18n/index.js';
 
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 
@@ -37,6 +38,16 @@ export interface ActivityRecord {
   endTime: string; // HH:MM
   location: string;
   createdBy: string;
+  createdAt: string;
+}
+
+export interface ReminderRecord {
+  id: number;
+  title: string;
+  date: string | null; // YYYY-MM-DD for one-off reminders, null for recurring
+  repeatDays: number[]; // 0 (Sun) .. 6 (Sat)
+  time: string; // HH:MM
+  completedDate: string | null; // YYYY-MM-DD when checked off (auto-resets next day for repeats)
   createdAt: string;
 }
 
@@ -129,6 +140,13 @@ export interface CreateActivityInput {
   createdBy?: string;
 }
 
+export interface CreateReminderInput {
+  title: string;
+  date?: string | null;
+  repeatDays?: number[];
+  time: string;
+}
+
 export interface CreateMessageInput {
   senderName: string;
   senderAvatar?: string;
@@ -179,13 +197,15 @@ function parseTelegramAliasItem(item: unknown): TelegramAliasEntry | null {
 
 export class DichtbijDatabase {
   private readonly db: DatabaseSync;
+  private readonly timezone: string;
   private version = 1;
   private readonly changeListeners = new Set<() => void>();
   private activeCall: ActiveCallRecord | null = null;
   private readonly callSignalListeners = new Set<(msg: CallSignalMessage) => void>();
   private callSignalBuffer: CallSignalMessage[] = [];
 
-  constructor(databasePath: string) {
+  constructor(databasePath: string, timezone = 'Europe/Amsterdam') {
+    this.timezone = timezone;
     if (databasePath !== ':memory:') {
       fs.mkdirSync(path.dirname(databasePath), { recursive: true });
     }
@@ -265,6 +285,18 @@ export class DichtbijDatabase {
       );
 
       CREATE INDEX IF NOT EXISTS idx_activities_date ON activities(date, start_time);
+
+      CREATE TABLE IF NOT EXISTS reminders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        date TEXT,
+        repeat_days TEXT NOT NULL DEFAULT '',
+        time TEXT NOT NULL,
+        completed_date TEXT,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_reminders_date ON reminders(date, time);
 
       CREATE TABLE IF NOT EXISTS telegram_users (
         user_id INTEGER PRIMARY KEY,
@@ -699,8 +731,10 @@ export class DichtbijDatabase {
     return Number(res.changes) > 0;
   }
 
-  pruneOldMeals(cutoffIsoDate: string): number {
-    const res = this.db.prepare('DELETE FROM meals WHERE date < ?').run(cutoffIsoDate);
+  pruneOldMeals(cutoffIsoDate?: string): number {
+    const cutoff =
+      cutoffIsoDate ?? addDaysToIsoDate(getZonedDateParts(new Date(), this.timezone).isoDate, -7);
+    const res = this.db.prepare('DELETE FROM meals WHERE date < ?').run(cutoff);
     if (Number(res.changes) > 0) this.bumpVersion();
     return Number(res.changes);
   }
@@ -930,6 +964,129 @@ export class DichtbijDatabase {
       endTime: String(row.end_time),
       location: String(row.location ?? ''),
       createdBy: String(row.created_by ?? ''),
+      createdAt: String(row.created_at),
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Reminders (Opt-in Beta)
+  // ---------------------------------------------------------------------------
+
+  prunePastReminders(todayIso?: string): number {
+    const cutoff = todayIso ?? getZonedDateParts(new Date(), this.timezone).isoDate;
+    const res = this.db
+      .prepare(
+        `DELETE FROM reminders
+         WHERE repeat_days = '' AND date IS NOT NULL AND date < ?`,
+      )
+      .run(cutoff);
+    const changes = Number(res.changes);
+    if (changes > 0) this.bumpVersion();
+    return changes;
+  }
+
+  listReminders(): ReminderRecord[] {
+    const rows = this.db
+      .prepare(
+        `SELECT id, title, date, repeat_days, time, completed_date, created_at
+         FROM reminders
+         ORDER BY CASE WHEN repeat_days != '' THEN 0 ELSE 1 END, date ASC, time ASC, id ASC`,
+      )
+      .all() as Array<Record<string, unknown>>;
+
+    return rows.map(this.mapReminder);
+  }
+
+  listRemindersForDate(isoDate: string): ReminderRecord[] {
+    const [y, m, d] = isoDate.split('-').map(Number);
+    const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+
+    return this.listReminders()
+      .filter((rem) => rem.date === isoDate || rem.repeatDays.includes(weekday))
+      .toSorted((a, b) => a.time.localeCompare(b.time) || a.id - b.id);
+  }
+
+  addReminder(input: CreateReminderInput): ReminderRecord {
+    const now = new Date().toISOString();
+    const repeatDays = Array.from(
+      new Set((input.repeatDays ?? []).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)),
+    ).toSorted((a, b) => a - b);
+    const dateValue = repeatDays.length > 0 ? null : input.date?.trim() || null;
+
+    const res = this.db
+      .prepare(
+        `INSERT INTO reminders (title, date, repeat_days, time, completed_date, created_at)
+         VALUES (?, ?, ?, ?, NULL, ?)`,
+      )
+      .run(input.title.trim(), dateValue, repeatDays.join(','), input.time.trim(), now);
+
+    this.bumpVersion();
+    return requireRow(this.getReminderById(Number(res.lastInsertRowid)), 'reminder');
+  }
+
+  getReminderById(id: number): ReminderRecord | null {
+    const row = this.db
+      .prepare(
+        `SELECT id, title, date, repeat_days, time, completed_date, created_at
+         FROM reminders WHERE id = ?`,
+      )
+      .get(id) as Record<string, unknown> | undefined;
+    return row ? this.mapReminder(row) : null;
+  }
+
+  updateReminder(id: number, input: CreateReminderInput): ReminderRecord | null {
+    const existing = this.getReminderById(id);
+    if (!existing) return null;
+
+    const repeatDays = Array.from(
+      new Set((input.repeatDays ?? []).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)),
+    ).toSorted((a, b) => a - b);
+    const dateValue = repeatDays.length > 0 ? null : input.date?.trim() || null;
+
+    this.db
+      .prepare(
+        `UPDATE reminders
+         SET title = ?, date = ?, repeat_days = ?, time = ?
+         WHERE id = ?`,
+      )
+      .run(input.title.trim(), dateValue, repeatDays.join(','), input.time.trim(), id);
+
+    this.bumpVersion();
+    return this.getReminderById(id);
+  }
+
+  toggleReminderCompleted(id: number, todayIso: string): ReminderRecord | null {
+    const existing = this.getReminderById(id);
+    if (!existing) return null;
+
+    const nextDate = existing.completedDate === todayIso ? null : todayIso;
+    this.db.prepare('UPDATE reminders SET completed_date = ? WHERE id = ?').run(nextDate, id);
+    this.bumpVersion();
+    return this.getReminderById(id);
+  }
+
+  deleteReminder(id: number): boolean {
+    const res = this.db.prepare('DELETE FROM reminders WHERE id = ?').run(id);
+    if (Number(res.changes) > 0) this.bumpVersion();
+    return Number(res.changes) > 0;
+  }
+
+  private mapReminder(row: Record<string, unknown>): ReminderRecord {
+    const rawRepeat = String(row.repeat_days ?? '').trim();
+    const repeatDays = rawRepeat
+      ? rawRepeat
+          .split(',')
+          .map((n) => Number(n.trim()))
+          .filter((n) => Number.isInteger(n) && n >= 0 && n <= 6)
+      : [];
+
+    return {
+      id: Number(row.id),
+      title: String(row.title),
+      date: row.date ? String(row.date) : null,
+      repeatDays,
+      time: String(row.time),
+      completedDate: row.completed_date ? String(row.completed_date) : null,
       createdAt: String(row.created_at),
     };
   }

@@ -206,6 +206,26 @@ export function renderOptionsRoot(ui: AdminUiStrings): string {
             </span>
             <span class="option-right"><span class="chevron" aria-hidden="true">›</span></span>
           </button>
+
+          <button type="button" class="option-row" onclick="openOption('reminders')">
+            <span class="option-left">
+              <span class="option-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="3" />
+                  <polyline points="8 12 11 15 16 9" />
+                </svg>
+                <span id="badge-reminders" class="icon-badge is-zero" aria-label="0 ${escapeHtml(ui.nav.countActive)}">0</span>
+              </span>
+              <span>
+                <span class="option-title" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span>${escapeHtml(ui.reminders.navTitle)}</span>
+                  <span class="beta-badge">${escapeHtml(ui.settings.videoCallBetaBadge)}</span>
+                </span>
+                <span class="option-desc" style="display:block;">${escapeHtml(ui.reminders.navDesc)}</span>
+              </span>
+            </span>
+            <span class="option-right"><span class="chevron" aria-hidden="true">›</span></span>
+          </button>
         </div>
       </div>`;
 }
@@ -571,6 +591,59 @@ export function renderCallView(vm: DashboardViewModel, ui: AdminUiStrings): stri
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
             <span>${escapeHtml(ui.settings.startCallBtn)}</span>
           </button>
+        </div>
+      </div>`;
+}
+
+export function renderRemindersView(vm: DashboardViewModel, ui: AdminUiStrings): string {
+  const isEnabled = vm.remindersMode !== 'off';
+  return `<div id="view-reminders" class="hidden">
+        <div class="detail-bar">
+          <button type="button" class="secondary back-btn" onclick="openOption(null)">← ${escapeHtml(ui.nav.backToAll)}</button>
+          <h2 class="detail-title" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span>${escapeHtml(ui.reminders.navTitle)}</span>
+            <span class="beta-badge">${escapeHtml(ui.settings.videoCallBetaBadge)}</span>
+          </h2>
+        </div>
+        <p class="muted" style="margin:0 0 12px;">${escapeHtml(ui.reminders.description)}</p>
+        <div>
+          <label for="setting-reminders-mode">${escapeHtml(ui.reminders.modeLabel)}</label>
+          <select id="setting-reminders-mode" onchange="saveRemindersMode(this.value)">
+            <option value="off" ${vm.remindersMode === 'off' ? 'selected' : ''}>${escapeHtml(ui.reminders.modeOff)}</option>
+            <option value="readonly" ${vm.remindersMode === 'readonly' ? 'selected' : ''}>${escapeHtml(ui.reminders.modeReadonly)}</option>
+            <option value="checkable" ${vm.remindersMode === 'checkable' ? 'selected' : ''}>${escapeHtml(ui.reminders.modeCheckable)}</option>
+          </select>
+        </div>
+        <div id="reminders-editor" class="${isEnabled ? '' : 'hidden'}" style="margin-top:14px;">
+          <label for="rem-title">${escapeHtml(ui.reminders.titleLabel)}</label>
+          <input id="rem-title" placeholder="${escapeHtml(ui.reminders.titlePlaceholder)}" />
+          <div class="row">
+            <div>
+              <label for="rem-date">${escapeHtml(ui.reminders.singleDate)}</label>
+              <input id="rem-date" type="date" value="${escapeHtml(vm.dateIso)}" />
+            </div>
+            <div>
+              <label for="rem-time">${escapeHtml(ui.reminders.timeLabel)}</label>
+              <input id="rem-time" type="time" value="09:00" />
+            </div>
+          </div>
+          <div class="or-divider" role="separator"><span>${escapeHtml(ui.common.orDivider)}</span></div>
+          <label style="margin-top:4px;">${escapeHtml(ui.reminders.repeatWeekly)}</label>
+          <div class="weekday-picker">
+            <label class="weekday-chip"><input type="checkbox" name="rem-day" value="1" /> ${escapeHtml(ui.activities.dayNames[1])}</label>
+            <label class="weekday-chip"><input type="checkbox" name="rem-day" value="2" /> ${escapeHtml(ui.activities.dayNames[2])}</label>
+            <label class="weekday-chip"><input type="checkbox" name="rem-day" value="3" /> ${escapeHtml(ui.activities.dayNames[3])}</label>
+            <label class="weekday-chip"><input type="checkbox" name="rem-day" value="4" /> ${escapeHtml(ui.activities.dayNames[4])}</label>
+            <label class="weekday-chip"><input type="checkbox" name="rem-day" value="5" /> ${escapeHtml(ui.activities.dayNames[5])}</label>
+            <label class="weekday-chip"><input type="checkbox" name="rem-day" value="6" /> ${escapeHtml(ui.activities.dayNames[6])}</label>
+            <label class="weekday-chip"><input type="checkbox" name="rem-day" value="0" /> ${escapeHtml(ui.activities.dayNames[0])}</label>
+          </div>
+          <div id="reminder-status" class="status-msg" role="status"></div>
+          <div class="actions">
+            <button type="button" id="rem-cancel-btn" class="secondary" style="display:none;" onclick="cancelEditReminder()">${escapeHtml(ui.common.cancelEdit)}</button>
+            <button type="button" id="rem-submit-btn" onclick="saveReminder()">${escapeHtml(ui.reminders.addReminder)}</button>
+          </div>
+          <div id="reminder-items" class="item-list"></div>
         </div>
       </div>`;
 }

@@ -8,12 +8,11 @@ import { loadConfig } from './config.js';
 import { DichtbijDatabase } from './db/database.js';
 import { seedDemoData } from './db/seed.js';
 import { resolveActiveLanguage } from './display/viewModel.js';
-import { addDaysToIsoDate, getZonedDateParts } from './i18n/index.js';
 import { createServerApp } from './server/app.js';
 
 async function main() {
   const config = loadConfig();
-  const db = new DichtbijDatabase(config.databasePath);
+  const db = new DichtbijDatabase(config.databasePath, config.timezone);
 
   if (config.seedDemoData && db.isEmpty()) {
     seedDemoData(db, {
@@ -23,12 +22,27 @@ async function main() {
     console.log('[Dichtbij] Seeded initial demo schedule (disable with SEED_DEMO_DATA=false).');
   }
 
-  // Prune stale meals older than 7 days on startup
-  const todayIso = getZonedDateParts(new Date(), config.timezone).isoDate;
-  const pruned = db.pruneOldMeals(addDaysToIsoDate(todayIso, -7));
-  if (pruned > 0) {
-    console.log(`[Dichtbij] Pruned ${pruned} stale meal(s) older than 7 days.`);
-  }
+  // Prune stale meals (> 7 days) and past one-off reminders on startup + hourly
+  const runScheduledCleanup = () => {
+    try {
+      const prunedMeals = db.pruneOldMeals();
+      if (prunedMeals > 0) {
+        console.log(`[Dichtbij] Pruned ${prunedMeals} stale meal(s) older than 7 days.`);
+      }
+      const prunedReminders = db.prunePastReminders();
+      if (prunedReminders > 0) {
+        console.log(`[Dichtbij] Pruned ${prunedReminders} past one-off reminder(s).`);
+      }
+    } catch (err) {
+      console.warn(
+        '[Dichtbij] Scheduled cleanup failed:',
+        err instanceof Error ? err.message : err,
+      );
+    }
+  };
+  runScheduledCleanup();
+  const cleanupTimer = setInterval(runScheduledCleanup, 60 * 60 * 1000);
+  cleanupTimer.unref();
 
   const ai = createAIProvider(config);
   const bot = createTelegramBot({ db, config, ai });
@@ -101,6 +115,7 @@ async function main() {
 
   const shutdown = async () => {
     stopping = true;
+    clearInterval(cleanupTimer);
     console.log('\n[Dichtbij] Shutting down...');
     if (bot) {
       await bot.stop();

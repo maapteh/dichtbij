@@ -17,11 +17,14 @@ export function renderAdminClientScript(
     const NIGHT_KEY = 'dichtbij_admin_night_preview_v1';
     const TAB_KEY = 'dichtbij_admin_preview_tab_v1';
     const SENDER_KEY = 'dichtbij_admin_last_sender_v1';
-    const OPTION_VIEWS = ['messages', 'visits', 'activities', 'menu', 'settings', 'call'];
+    const OPTION_VIEWS = ['messages', 'visits', 'activities', 'menu', 'settings', 'call', 'reminders'];
 
     let lastExtractedMeals = [];
     let cachedActivities = [];
     let editingActivityId = null;
+    let cachedReminders = [];
+    let editingReminderId = null;
+    let todayIsoDate = '';
     let cachedAliases = [];
     let editingAliasIdx = null;
     let pendingAliasCustomAvatar = '';
@@ -320,23 +323,27 @@ export function renderAdminClientScript(
     }
 
     async function loadData() {
-      const [dashRes, mealsRes, visitsRes, actRes, settingsRes] = await Promise.all([
+      const [dashRes, mealsRes, visitsRes, actRes, remRes, settingsRes] = await Promise.all([
         fetch(withDisplayKey('/api/dashboard')),
         fetch(withDisplayKey('/api/meals')),
         fetch(withDisplayKey('/api/visits')),
         fetch(withDisplayKey('/api/activities')),
+        fetch(withDisplayKey('/api/reminders')),
         fetch('/api/settings', { headers: apiHeaders() }),
       ]);
       const dash = await dashRes.json();
       const meals = await mealsRes.json();
       const visits = await visitsRes.json();
       const acts = await actRes.json();
+      const rems = remRes.ok ? await remRes.json() : { reminders: [] };
       const settings = settingsRes.ok ? await settingsRes.json() : {};
+      todayIsoDate = dash.dateIso || '';
 
       const msgItems = dash.messages || [];
       const visitItems = visits.visits || [];
       const mealItems = meals.meals || [];
       cachedActivities = acts.activities || [];
+      cachedReminders = rems.reminders || [];
       renderTelegramUsersDatalist(settings.telegramUsers || []);
       renderAliases(settings.telegramAliases || [], settings.aliasAvatars || {});
 
@@ -352,6 +359,7 @@ export function renderAdminClientScript(
       setBadge('badge-visits', visitItems.length, UI.nav.countPlanned);
       setBadge('badge-activities', cachedActivities.length, UI.nav.countActive);
       setBadge('badge-meals', mealItems.length, UI.nav.countSaved);
+      setBadge('badge-reminders', cachedReminders.length, UI.nav.countActive);
 
       document.getElementById('active-messages').innerHTML = msgItems.map((m) => (
         '<div class="item"><div><strong>' + esc(m.senderName) + '</strong>: ' + esc(m.displayText) + '</div>' +
@@ -385,6 +393,29 @@ export function renderAdminClientScript(
           '</div></div>'
         );
       }).join('');
+
+      const remList = document.getElementById('reminder-items');
+      if (remList) {
+        if (cachedReminders.length === 0) {
+          remList.innerHTML = '<p class="muted">' + esc(UI.reminders.empty) + '</p>';
+        } else {
+          remList.innerHTML = cachedReminders.map((r) => {
+            const when = r.repeatDays && r.repeatDays.length > 0
+              ? UI.activities.everyPrefix + ' ' + r.repeatDays.map((d) => dayNames[d]).join(', ')
+              : (r.date || '');
+            const doneBadge = r.completedDate && r.completedDate === todayIsoDate
+              ? ' <span class="muted">(' + esc(UI.reminders.completedToday) + ')</span>'
+              : '';
+            return (
+              '<div class="item"><div><strong>' + esc(when) + ' · ' + esc(r.time) + '</strong> — ' + esc(r.title) + doneBadge + '</div>' +
+              '<div class="item-actions">' +
+                '<button type="button" class="secondary row-edit-btn" onclick="startEditReminder(' + Number(r.id) + ')">' + esc(UI.common.edit) + '</button>' +
+                renderDeleteBtn('deleteReminder(' + Number(r.id) + ', this)') +
+              '</div></div>'
+            );
+          }).join('');
+        }
+      }
     }
 
     async function previewSimplify() {
@@ -866,6 +897,97 @@ export function renderAdminClientScript(
         return;
       }
       setStatus('video-call-status', '', false);
+    }
+
+    async function saveRemindersMode(mode) {
+      const editor = document.getElementById('reminders-editor');
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: apiHeaders(),
+        body: JSON.stringify({ remindersMode: mode }),
+      });
+      if (!res.ok) {
+        setStatus('reminder-status', await extractErrorText(res), true);
+        return;
+      }
+      if (editor) editor.classList.toggle('hidden', mode === 'off');
+      setStatus('reminder-status', '', false);
+      reloadPreviews();
+    }
+
+    function deleteReminder(id, btn) {
+      runWithBinAnimation(btn, async () => {
+        if (editingReminderId === id) cancelEditReminder();
+        await fetch('/api/reminders/' + id, { method: 'DELETE', headers: apiHeaders() });
+        await loadData();
+        reloadPreviews();
+      });
+    }
+
+    function startEditReminder(id) {
+      const rem = cachedReminders.find((r) => r.id === id);
+      if (!rem) return;
+      editingReminderId = id;
+      document.getElementById('rem-title').value = rem.title || '';
+      if (rem.date) document.getElementById('rem-date').value = rem.date;
+      document.getElementById('rem-time').value = rem.time || '09:00';
+      const days = new Set(rem.repeatDays || []);
+      document.querySelectorAll('input[name="rem-day"]').forEach((el) => {
+        el.checked = days.has(Number(el.value));
+      });
+      document.getElementById('rem-submit-btn').textContent = UI.common.saveChanges;
+      document.getElementById('rem-cancel-btn').style.display = 'inline-block';
+      document.getElementById('rem-title').focus();
+    }
+
+    function cancelEditReminder() {
+      editingReminderId = null;
+      document.getElementById('rem-title').value = '';
+      document.querySelectorAll('input[name="rem-day"]').forEach((el) => { el.checked = false; });
+      document.getElementById('rem-submit-btn').textContent = UI.reminders.addReminder;
+      document.getElementById('rem-cancel-btn').style.display = 'none';
+    }
+
+    async function saveReminder() {
+      const title = document.getElementById('rem-title').value.trim();
+      const date = document.getElementById('rem-date').value;
+      const time = document.getElementById('rem-time').value;
+      const repeatDays = Array.from(document.querySelectorAll('input[name="rem-day"]:checked')).map((el) => Number(el.value));
+      const reqFields = [
+        { id: 'rem-title', label: UI.reminders.titleLabel },
+        { id: 'rem-time', label: UI.reminders.timeLabel },
+      ];
+      if (repeatDays.length === 0) {
+        reqFields.push({ id: 'rem-date', label: UI.common.date });
+      }
+      if (!validateRequiredFields('reminder-status', reqFields)) {
+        return;
+      }
+      if (!date && repeatDays.length === 0) {
+        setStatus('reminder-status', UI.reminders.validation, true);
+        return;
+      }
+      setStatus('reminder-status', '', false);
+      const isEditing = editingReminderId !== null;
+      const url = isEditing ? '/api/reminders/' + editingReminderId : '/api/reminders';
+      const method = isEditing ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: apiHeaders(),
+        body: JSON.stringify({
+          title,
+          date: repeatDays.length > 0 ? null : date,
+          repeatDays,
+          time,
+        }),
+      });
+      if (!res.ok) {
+        setStatus('reminder-status', await extractErrorText(res), true);
+        return;
+      }
+      cancelEditReminder();
+      await loadData();
+      reloadPreviews();
     }
 
     let tabletQrLoaded = false;

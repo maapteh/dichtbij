@@ -15,6 +15,7 @@ export interface DisplayTranslations {
   sections: {
     mealsTitle: string;
     activitiesTitle: string;
+    remindersTitle: string;
     visitsTitle: string;
     messagesTitle: string;
   };
@@ -142,6 +143,24 @@ export interface AdminUiStrings {
     addActivity: string;
     everyPrefix: string;
     dayNames: string[];
+  };
+  reminders: {
+    navTitle: string;
+    navDesc: string;
+    description: string;
+    modeLabel: string;
+    modeOff: string;
+    modeReadonly: string;
+    modeCheckable: string;
+    titleLabel: string;
+    titlePlaceholder: string;
+    singleDate: string;
+    timeLabel: string;
+    repeatWeekly: string;
+    addReminder: string;
+    empty: string;
+    validation: string;
+    completedToday: string;
   };
   meals: {
     scanPhotoTitle: string;

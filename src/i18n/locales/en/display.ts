@@ -17,6 +17,7 @@ export const enDisplay: DisplayTranslations = {
   sections: {
     mealsTitle: 'Dinner',
     activitiesTitle: 'Activities',
+    remindersTitle: 'Reminders',
     visitsTitle: 'Visits',
     messagesTitle: 'Family Notes',
   },

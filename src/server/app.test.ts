@@ -1297,3 +1297,134 @@ test('Client-side HTML escapers escape attribute quotes and getForwardedProto on
     db.close();
   }
 });
+
+test('Opt-in Beta Reminders support off/readonly/checkable modes, strikethrough toggle, weekly repeats, and auto-pruning past one-off items', async () => {
+  const db = new DichtbijDatabase(':memory:');
+  const config = loadConfig({
+    DISPLAY_LANGUAGE: 'nl',
+    RECIPIENT_NAME: 'Moeder',
+    TIMEZONE: 'Europe/Amsterdam',
+    SEED_DEMO_DATA: 'false',
+  });
+  const app = createServerApp({
+    db,
+    config,
+    ai: new MockAIProvider(),
+    telegramEnabled: false,
+  });
+
+  const server = app.listen(0);
+  const { port } = server.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}`;
+
+  try {
+    const dashInitial = (await (await fetch(`${base}/api/dashboard`)).json()) as {
+      dateIso: string;
+      remindersMode: string;
+      todayReminders: unknown[];
+    };
+    assert.equal(dashInitial.remindersMode, 'off');
+    assert.equal(dashInitial.todayReminders.length, 0);
+
+    // Add a one-off reminder for today, a repeating daily reminder, and a past one-off reminder
+    const todayIso = dashInitial.dateIso;
+    const pastReminder = db.addReminder({
+      title: 'Gisteren gedaan',
+      date: '2020-01-01',
+      time: '08:00',
+    });
+    assert.ok(pastReminder.id > 0);
+
+    const createTodayRes = await fetch(`${base}/api/reminders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'Planten water geven',
+        date: todayIso,
+        time: '10:00',
+      }),
+    });
+    assert.equal(createTodayRes.status, 201);
+    const { reminder: todayRem } = (await createTodayRes.json()) as {
+      reminder: { id: number; title: string };
+    };
+
+    const createRepeatRes = await fetch(`${base}/api/reminders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'Medicijnen innemen',
+        repeatDays: [0, 1, 2, 3, 4, 5, 6],
+        time: '09:00',
+      }),
+    });
+    assert.equal(createRepeatRes.status, 201);
+    const { reminder: repeatRem } = (await createRepeatRes.json()) as {
+      reminder: { id: number; title: string };
+    };
+
+    // Past one-off reminder was automatically pruned; only today + repeating remain
+    const listAfter = (await (await fetch(`${base}/api/reminders`)).json()) as {
+      reminders: Array<{ id: number; title: string }>;
+    };
+    assert.equal(listAfter.reminders.length, 2);
+    assert.ok(!listAfter.reminders.some((r) => r.id === pastReminder.id));
+
+    // While mode is 'off', toggling returns 403 and dashboard hides reminders
+    assert.equal(
+      (await fetch(`${base}/api/reminders/${todayRem.id}/toggle`, { method: 'POST' })).status,
+      403,
+    );
+
+    // In 'readonly' mode, reminders appear on dashboard & e-ink, but toggling still returns 403
+    await fetch(`${base}/api/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ remindersMode: 'readonly' }),
+    });
+    const dashReadonly = (await (await fetch(`${base}/api/dashboard`)).json()) as {
+      remindersMode: string;
+      todayReminders: Array<{ id: number; title: string; isCompleted: boolean }>;
+    };
+    assert.equal(dashReadonly.remindersMode, 'readonly');
+    assert.equal(dashReadonly.todayReminders.length, 2);
+    assert.equal(dashReadonly.todayReminders[0]?.title, 'Medicijnen innemen');
+    assert.equal(dashReadonly.todayReminders[1]?.title, 'Planten water geven');
+    assert.equal(
+      (await fetch(`${base}/api/reminders/${repeatRem.id}/toggle`, { method: 'POST' })).status,
+      403,
+    );
+
+    // Switch to 'checkable' mode -> toggling marks completed today with strikethrough on e-ink
+    await fetch(`${base}/api/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ remindersMode: 'checkable' }),
+    });
+    const toggleOnRes = await fetch(`${base}/api/reminders/${repeatRem.id}/toggle`, {
+      method: 'POST',
+    });
+    assert.equal(toggleOnRes.status, 200);
+    assert.equal(((await toggleOnRes.json()) as { isCompleted: boolean }).isCompleted, true);
+
+    const dashChecked = (await (await fetch(`${base}/api/dashboard`)).json()) as {
+      todayReminders: Array<{ id: number; isCompleted: boolean }>;
+    };
+    assert.equal(dashChecked.todayReminders.find((r) => r.id === repeatRem.id)?.isCompleted, true);
+
+    const einkSvg = await (await fetch(`${base}/api/display/eink.svg`)).text();
+    assert.ok(einkSvg.includes('Medicijnen innemen'));
+    assert.ok(einkSvg.includes('text-decoration="line-through"'));
+
+    // Repeating reminder automatically appears unchecked on a future day
+    const tomorrowVm = buildDashboardViewModel(db, config, {
+      now: new Date(Date.now() + 2 * 86_400_000),
+    });
+    assert.equal(tomorrowVm.todayReminders.length, 1);
+    assert.equal(tomorrowVm.todayReminders[0]?.id, repeatRem.id);
+    assert.equal(tomorrowVm.todayReminders[0]?.isCompleted, false);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    db.close();
+  }
+});

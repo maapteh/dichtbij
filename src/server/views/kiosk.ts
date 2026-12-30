@@ -297,6 +297,88 @@ export function renderKioskPage(
       font-weight: 500;
     }
 
+    .reminder-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .reminder-heading {
+      font-size: clamp(1.05rem, calc(1.65vw * var(--text-scale, 1)), 1.3rem);
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .reminder-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      width: 100%;
+      padding: 6px 4px;
+      border: none;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      text-align: left;
+    }
+
+    button.reminder-item {
+      cursor: pointer;
+      min-height: 52px;
+      padding: 8px 10px;
+      margin: 0 -10px;
+      width: calc(100% + 20px);
+    }
+
+    button.reminder-item:hover {
+      background: var(--surface);
+    }
+
+    button.reminder-item:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .reminder-icon {
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--accent);
+    }
+
+    .reminder-body {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .reminder-time {
+      font-size: clamp(1rem, calc(1.55vw * var(--text-scale, 1)), 1.25rem);
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .reminder-title {
+      font-size: clamp(1.25rem, calc(2.05vw * var(--text-scale, 1)), 1.65rem);
+      font-weight: 700;
+      line-height: 1.28;
+    }
+
+    .reminder-item.is-done .reminder-title,
+    .reminder-item.is-done .reminder-time {
+      text-decoration: line-through;
+      text-decoration-thickness: 2.5px;
+      color: var(--text-muted);
+    }
+
+    .reminder-item.is-done .reminder-icon {
+      color: var(--text-muted);
+    }
+
     .dinner-card {
       padding: 0;
       display: flex;
@@ -679,6 +761,7 @@ export function renderKioskPage(
       <div class="column">
         <div class="meal-list" id="meal-list"></div>
         <div class="activity-list" id="activity-list"></div>
+        <div class="reminder-list" id="reminder-list"></div>
       </div>
 
       <div class="column">
@@ -777,11 +860,17 @@ export function renderKioskPage(
       document.getElementById('messages-title').textContent = vm.labels.messagesTitle;
 
       const hasActivities = Boolean(vm.todayActivities && vm.todayActivities.length > 0);
+      const hasReminders = Boolean(
+        vm.remindersMode &&
+        vm.remindersMode !== 'off' &&
+        vm.todayReminders &&
+        vm.todayReminders.length > 0,
+      );
       const hasMessages = Boolean(vm.messages && vm.messages.length > 0);
 
       const mealList = document.getElementById('meal-list');
       const dinner = vm.featuredDinner || (vm.todayMeals && vm.todayMeals[0]) || null;
-      const dinnerDivider = hasActivities ? ' has-divider' : '';
+      const dinnerDivider = hasActivities || hasReminders ? ' has-divider' : '';
       if (!dinner) {
         mealList.innerHTML = '<div class="dinner-card' + dinnerDivider + '"><p class="empty-text">' + escapeText(vm.labels.mealsEmpty) + '</p></div>';
       } else {
@@ -814,7 +903,7 @@ export function renderKioskPage(
       } else {
         const shownActs = vm.todayActivities.slice(0, 3);
         actList.innerHTML = shownActs.map((act, idx) => {
-          const divider = idx < shownActs.length - 1 ? ' has-divider' : '';
+          const divider = idx < shownActs.length - 1 || hasReminders ? ' has-divider' : '';
           const badge = act.isNow
             ? '<span class="activity-badge">' + escapeText(vm.labels.nowBadge || 'Nu') + '</span>'
             : '';
@@ -832,6 +921,38 @@ export function renderKioskPage(
             '</div>'
           );
         }).join('');
+      }
+
+      const remList = document.getElementById('reminder-list');
+      if (!hasReminders) {
+        remList.innerHTML = '';
+      } else {
+        const isCheckable = vm.remindersMode === 'checkable';
+        const shownRems = vm.todayReminders.slice(0, 5);
+        const headingHtml = '<div class="reminder-heading">' + escapeText(vm.labels.remindersTitle) + '</div>';
+        const itemsHtml = shownRems.map((rem) => {
+          const doneClass = rem.isCompleted ? ' is-done' : '';
+          const iconSvg = isCheckable
+            ? (rem.isCompleted
+              ? '<svg class="reminder-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="8 12.5 11 15.5 16.5 9"/></svg>'
+              : '<svg class="reminder-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/></svg>')
+            : '<svg class="reminder-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>';
+          const inner =
+            iconSvg +
+            '<span class="reminder-body">' +
+              '<span class="reminder-time">' + escapeText(rem.time) + '</span>' +
+              '<span class="reminder-title">' + escapeText(rem.title) + '</span>' +
+            '</span>';
+          if (isCheckable) {
+            return (
+              '<button type="button" class="reminder-item' + doneClass + '" aria-pressed="' + (rem.isCompleted ? 'true' : 'false') + '" onclick="toggleReminder(' + Number(rem.id) + ')">' +
+                inner +
+              '</button>'
+            );
+          }
+          return '<div class="reminder-item' + doneClass + '">' + inner + '</div>';
+        }).join('');
+        remList.innerHTML = headingHtml + itemsHtml;
       }
 
       const visitList = document.getElementById('visit-list');
@@ -1153,6 +1274,18 @@ export function renderKioskPage(
       document.getElementById('call-accept-btn').onclick = () => openCallRoom(call);
       document.getElementById('call-decline-btn').onclick = dismissActiveCall;
       document.getElementById('call-hangup-btn').onclick = dismissActiveCall;
+    }
+
+    async function toggleReminder(id) {
+      try {
+        const res = await fetch(withDisplayKey('/api/reminders/' + encodeURIComponent(String(id)) + '/toggle'), {
+          method: 'POST',
+        });
+        if (res.ok) {
+          lastEtag = '';
+          void refreshDashboard();
+        }
+      } catch {}
     }
 
     function updateLocalClock() {

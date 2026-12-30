@@ -11,6 +11,7 @@ import { createSsePool, type ApiRouteContext } from './context.js';
 import { createDisplayRouter } from './display.js';
 import { createMealsRouter } from './meals.js';
 import { createMessagesRouter } from './messages.js';
+import { createRemindersRouter } from './reminders.js';
 import { createSettingsRouter } from './settings.js';
 import { createVisitsRouter } from './visits.js';
 
@@ -38,6 +39,7 @@ export function createApiRouter(deps: {
   router.use(createVisitsRouter(ctx));
   router.use(createActivitiesRouter(ctx));
   router.use(createMessagesRouter(ctx));
+  router.use(createRemindersRouter(ctx));
   router.use(createCallRouter(ctx));
   router.use(createSettingsRouter(ctx));
   return router;

@@ -10,6 +10,7 @@ import {
 import {
   CALL_CAPTION_LANGUAGES,
   DISPLAY_TEXT_SIZES,
+  REMINDERS_MODES,
   resolveActiveLanguage,
   resolveDefaultDinnerTime,
   resolveDisplayTextSize,
@@ -17,6 +18,7 @@ import {
   resolveNightHours,
   resolveRecipientName,
   resolveRefreshIntervalSec,
+  resolveRemindersMode,
   resolveVideoCallSettings,
 } from '../../display/viewModel.js';
 import type { ApiRouteContext } from './context.js';
@@ -61,6 +63,7 @@ const settingsSchema = z.object({
     .optional(),
   videoCallEnabled: z.boolean().optional(),
   callCaptionLanguage: z.enum(CALL_CAPTION_LANGUAGES).optional(),
+  remindersMode: z.enum(REMINDERS_MODES).optional(),
   telegramAliases: z.array(telegramAliasEntrySchema).max(100).optional(),
   telegramUserAliases: z
     .record(z.string().trim().min(1).max(80), z.string().trim().min(1).max(80))
@@ -103,6 +106,7 @@ export function createSettingsRouter(ctx: ApiRouteContext): Router {
       defaultDinnerTime: resolveDefaultDinnerTime(db),
       videoCallEnabled: videoCall.enabled,
       callCaptionLanguage: videoCall.captionLanguage,
+      remindersMode: resolveRemindersMode(db),
       telegramAliases,
       telegramUserAliases,
       aliasAvatars,
@@ -155,6 +159,9 @@ export function createSettingsRouter(ctx: ApiRouteContext): Router {
     }
     if (parsed.data.callCaptionLanguage !== undefined) {
       db.setSetting('callCaptionLanguage', parsed.data.callCaptionLanguage);
+    }
+    if (parsed.data.remindersMode !== undefined) {
+      db.setSetting('remindersMode', parsed.data.remindersMode);
     }
     if (parsed.data.telegramAliases !== undefined) {
       const previous = db.getTelegramAliases();

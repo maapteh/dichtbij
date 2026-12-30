@@ -807,8 +807,7 @@ export function createTelegramBot(deps: {
         return;
       }
 
-      const todayIso = getZonedDateParts(new Date(), config.timezone).isoDate;
-      db.pruneOldMeals(addDaysToIsoDate(todayIso, -7));
+      db.pruneOldMeals();
       db.saveMealsBatch(
         pending.payload.meals.map((m) => ({
           date: m.date,

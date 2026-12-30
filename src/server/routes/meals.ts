@@ -71,9 +71,8 @@ export function createMealsRouter(ctx: ApiRouteContext): Router {
       res.status(400).json({ error: z.flattenError(parsed.error) });
       return;
     }
-    const today = getZonedDateParts(new Date(), config.timezone).isoDate;
     const defaultDinnerTime = resolveDefaultDinnerTime(db);
-    db.pruneOldMeals(addDaysToIsoDate(today, -7));
+    db.pruneOldMeals();
     const meal = db.upsertMeal({
       ...parsed.data,
       time: parsed.data.time ?? defaultDinnerTime,
@@ -87,9 +86,8 @@ export function createMealsRouter(ctx: ApiRouteContext): Router {
       res.status(400).json({ error: z.flattenError(parsed.error) });
       return;
     }
-    const today = getZonedDateParts(new Date(), config.timezone).isoDate;
     const defaultDinnerTime = resolveDefaultDinnerTime(db);
-    db.pruneOldMeals(addDaysToIsoDate(today, -7));
+    db.pruneOldMeals();
     const meals = db.saveMealsBatch(
       parsed.data.meals.map((m) => ({
         ...m,

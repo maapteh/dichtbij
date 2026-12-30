@@ -6,6 +6,7 @@ import type {
   DichtbijDatabase,
   MealRecord,
   MessageRecord,
+  ReminderRecord,
   VisitRecord,
 } from '../db/database.js';
 import {
@@ -42,6 +43,18 @@ export interface DashboardActivity extends ActivityRecord {
   timeRange: string;
   isNow: boolean;
   isRepeating: boolean;
+}
+
+export interface DashboardReminder extends ReminderRecord {
+  isCompleted: boolean;
+  isRepeating: boolean;
+}
+
+export const REMINDERS_MODES = ['off', 'readonly', 'checkable'] as const;
+export type RemindersMode = (typeof REMINDERS_MODES)[number];
+
+function isRemindersMode(value: unknown): value is RemindersMode {
+  return typeof value === 'string' && (REMINDERS_MODES as readonly string[]).includes(value);
 }
 
 export type DisplayThemePreference = 'auto' | 'day' | 'night' | 'eink' | 'eink-dark';
@@ -85,16 +98,19 @@ export interface DashboardViewModel {
   nightEndHour: number;
   defaultDinnerTime: string;
   videoCall: VideoCallSettings;
+  remindersMode: RemindersMode;
   activeCall: ActiveCallRecord | null;
   featuredDinner: DashboardMeal | null;
   todayMeals: DashboardMeal[];
   todayActivities: DashboardActivity[];
+  todayReminders: DashboardReminder[];
   todayVisits: DashboardVisit[];
   nextUpcomingVisit: DashboardVisit | null;
   messages: MessageRecord[];
   labels: {
     mealsTitle: string;
     activitiesTitle: string;
+    remindersTitle: string;
     visitsTitle: string;
     messagesTitle: string;
     nextBadge: string;
@@ -216,6 +232,11 @@ export function resolveVideoCallSettings(db: DichtbijDatabase): VideoCallSetting
   };
 }
 
+export function resolveRemindersMode(db: DichtbijDatabase): RemindersMode {
+  const raw = db.getSetting('remindersMode');
+  return isRemindersMode(raw) ? raw : 'off';
+}
+
 export function buildDashboardViewModel(
   db: DichtbijDatabase,
   config: AppConfig,
@@ -233,6 +254,7 @@ export function buildDashboardViewModel(
   const { nightStartHour, nightEndHour } = resolveNightHours(db, config);
   const defaultDinnerTime = resolveDefaultDinnerTime(db);
   const videoCall = resolveVideoCallSettings(db);
+  const remindersMode = resolveRemindersMode(db);
   const activeCall = videoCall.enabled ? db.getActiveCall(now.getTime()) : null;
   const t = getTranslations(language);
   const callT = getCallTranslations(language);
@@ -316,6 +338,15 @@ export function buildDashboardViewModel(
       };
     });
 
+  const todayReminders: DashboardReminder[] =
+    remindersMode === 'off'
+      ? []
+      : db.listRemindersForDate(zoned.isoDate).map((rem) => ({
+          ...rem,
+          isCompleted: rem.completedDate === zoned.isoDate,
+          isRepeating: rem.repeatDays.length > 0,
+        }));
+
   const twoWeeksIso = addDaysToIsoDate(zoned.isoDate, 14);
   const upcomingRaw = db.listUpcomingVisits(zoned.isoDate, twoWeeksIso);
   const telegramAliases = db.getTelegramAliases();
@@ -381,16 +412,19 @@ export function buildDashboardViewModel(
     nightEndHour,
     defaultDinnerTime,
     videoCall,
+    remindersMode,
     activeCall,
     featuredDinner,
     todayMeals,
     todayActivities,
+    todayReminders,
     todayVisits,
     nextUpcomingVisit,
     messages,
     labels: {
       mealsTitle: t.sections.mealsTitle,
       activitiesTitle: t.sections.activitiesTitle,
+      remindersTitle: t.sections.remindersTitle,
       visitsTitle: t.sections.visitsTitle,
       messagesTitle: t.sections.messagesTitle,
       nextBadge: t.meals.nextBadge,

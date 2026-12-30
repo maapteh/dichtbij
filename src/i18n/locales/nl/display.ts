@@ -17,6 +17,7 @@ export const nlDisplay: DisplayTranslations = {
   sections: {
     mealsTitle: 'Avondeten',
     activitiesTitle: 'Activiteiten',
+    remindersTitle: 'Herinneringen',
     visitsTitle: 'Bezoek',
     messagesTitle: 'Bericht van familie',
   },
