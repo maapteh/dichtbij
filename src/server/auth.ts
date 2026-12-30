@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { AppConfig } from '../config.js';
 import type { ActiveCallRecord, DichtbijDatabase } from '../db/database.js';
-import type { AuthRateLimiter } from './rateLimit.js';
+import { getForwardedProto, type AuthRateLimiter } from './rateLimit.js';
 
 export function safeTokenEqual(provided: string, expected: string): boolean {
   if (!expected || !provided) return false;
@@ -26,7 +26,7 @@ export function isDisplayRequestAuthorized(req: Request, config: AppConfig): boo
 }
 
 export function redirectHttpToHttps(req: Request, res: Response): boolean {
-  const forwardedProto = req.header('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+  const forwardedProto = getForwardedProto(req);
   if (forwardedProto !== 'http') return false;
   const host = req.header('host')?.trim() ?? '';
   if (!/^[a-z0-9.-]+(?::\d{1,5})?$/i.test(host)) {
@@ -54,7 +54,7 @@ export function createRequireAdmin(opts: {
 }): RequestHandler {
   const { config, authRateLimiter, json } = opts;
   return (req: Request, res: Response, next: NextFunction) => {
-    const forwardedProto = req.header('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+    const forwardedProto = getForwardedProto(req);
     if (forwardedProto === 'http') {
       if (json) {
         res.status(403).json({ error: 'HTTPS required.' });
@@ -96,7 +96,7 @@ export function createRequireDisplay(opts: {
       return;
     }
     if (json) {
-      const forwardedProto = req.header('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+      const forwardedProto = getForwardedProto(req);
       if (forwardedProto === 'http') {
         res.status(403).json({ error: 'HTTPS required.' });
         return;

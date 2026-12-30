@@ -2,6 +2,7 @@ import type { Request, RequestHandler } from 'express';
 import type { AIProvider } from '../../ai/index.js';
 import type { AppConfig } from '../../config.js';
 import type { DichtbijDatabase } from '../../db/database.js';
+import { getForwardedProto } from '../rateLimit.js';
 
 export interface SsePool {
   acquire(): (() => void) | null;
@@ -28,7 +29,9 @@ export function inferPublicBaseUrl(req: Request, config: AppConfig): string {
   const rawHost = req.header('host')?.trim() ?? '';
   const safeHost = /^[a-z0-9.-]+(?::\d{1,5})?$/i.test(rawHost) ? rawHost : '';
   if (!safeHost) return '';
-  const proto = req.header('x-forwarded-proto')?.split(',')[0]?.trim() || req.protocol || 'https';
+  const forwarded = getForwardedProto(req);
+  const proto =
+    forwarded ?? (req.protocol === 'http' || req.protocol === 'https' ? req.protocol : 'https');
   return `${proto}://${safeHost}`;
 }
 

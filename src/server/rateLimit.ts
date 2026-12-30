@@ -20,14 +20,16 @@ export interface AuthRateLimiter {
   clear(req: Request): void;
 }
 
-function isTrustedProxyAddress(rawAddress: string | undefined): boolean {
+export function isTrustedProxyAddress(rawAddress: string | undefined): boolean {
   if (!rawAddress) return false;
   const addr = rawAddress.trim().toLowerCase();
   // Strip IPv4-mapped IPv6 prefix (e.g. ::ffff:127.0.0.1)
   const ip = addr.startsWith('::ffff:') ? addr.slice(7) : addr;
   if (ip === '::1' || ip === 'localhost') return true;
-  // IPv6 Unique Local Address (fc00::/7 — includes Fly.io internal fdaa::/16 proxy)
-  if (ip.startsWith('fc') || ip.startsWith('fd') || ip.startsWith('fe80:')) return true;
+  // IPv6 Unique Local Address (fc00::/7 — includes Fly.io internal fdaa::/16 proxy) & link-local
+  if (ip.includes(':') && (ip.startsWith('fc') || ip.startsWith('fd') || ip.startsWith('fe80:'))) {
+    return true;
+  }
   // IPv4 loopback & RFC1918 private ranges (nginx/Caddy/Docker/Fly internal)
   if (ip.startsWith('127.') || ip.startsWith('10.') || ip.startsWith('192.168.')) return true;
   if (ip.startsWith('172.')) {
@@ -35,6 +37,18 @@ function isTrustedProxyAddress(rawAddress: string | undefined): boolean {
     if (Number.isInteger(second) && second >= 16 && second <= 31) return true;
   }
   return false;
+}
+
+/**
+ * Returns the sanitized proxy protocol ('http' | 'https') ONLY when the request
+ * arrived from a loopback or private reverse-proxy address.
+ */
+export function getForwardedProto(req: Request): 'http' | 'https' | undefined {
+  const remote = req.socket?.remoteAddress || req.ip;
+  if (!isTrustedProxyAddress(remote)) return undefined;
+  const raw = req.header('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+  if (raw === 'http' || raw === 'https') return raw;
+  return undefined;
 }
 
 export function getClientIp(req: Request): string {

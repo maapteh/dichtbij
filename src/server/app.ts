@@ -9,7 +9,7 @@ import {
   resolveVideoCallSettings,
 } from '../display/viewModel.js';
 import { createRequireActiveCall, createRequireAdmin, createRequireDisplay } from './auth.js';
-import { createAuthRateLimiter } from './rateLimit.js';
+import { createAuthRateLimiter, getForwardedProto } from './rateLimit.js';
 import { createApiRouter } from './routes/api.js';
 import { normalizeAdminSkin, renderAdminPage } from './views/admin.js';
 import { FAVICON_SVG, getFaviconPng } from './views/brand.js';
@@ -41,7 +41,7 @@ export function createServerApp(deps: {
       "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'",
     );
 
-    const forwardedProto = req.header('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+    const forwardedProto = getForwardedProto(req);
 
     if (forwardedProto === 'https' || req.secure) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

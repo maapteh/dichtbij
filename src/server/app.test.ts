@@ -14,6 +14,7 @@ import { renderEinkPng } from '../display/einkPng.js';
 import { renderEinkSvg } from '../display/einkSvg.js';
 import { buildDashboardViewModel } from '../display/viewModel.js';
 import { createServerApp } from './app.js';
+import { getForwardedProto } from './rateLimit.js';
 import { ASR_ASSETS, ensureAsrAssetCached } from './routes/call.js';
 
 test('Dashboard viewModel, e-ink SVG, and e-ink PNG render cleanly', () => {
@@ -1223,5 +1224,76 @@ test('Caller page uses on-device TinyASR WASM captions (no cloud SpeechRecogniti
     await new Promise<void>((resolve) => server.close(() => resolve()));
     db.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+function makeForwardedProtoReq(
+  remoteAddress: string,
+  forwardedProto?: string,
+): Parameters<typeof getForwardedProto>[0] {
+  return {
+    socket: { remoteAddress },
+    ip: remoteAddress,
+    header: (name: string) =>
+      name.toLowerCase() === 'x-forwarded-proto' ? forwardedProto : undefined,
+  } as unknown as Parameters<typeof getForwardedProto>[0];
+}
+
+test('Client-side HTML escapers escape attribute quotes and getForwardedProto only trusts valid schemes from private proxies', async () => {
+  const db = new DichtbijDatabase(':memory:');
+  const config = loadConfig({
+    DISPLAY_LANGUAGE: 'nl',
+    RECIPIENT_NAME: 'Moeder',
+    TIMEZONE: 'Europe/Amsterdam',
+    SEED_DEMO_DATA: 'false',
+  });
+  const app = createServerApp({
+    db,
+    config,
+    ai: new MockAIProvider(),
+    telegramEnabled: false,
+  });
+
+  const server = app.listen(0);
+  const { port } = server.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}`;
+
+  try {
+    const [kioskHtml, adminHtml] = await Promise.all([
+      fetch(`${base}/`).then((r) => r.text()),
+      fetch(`${base}/admin`).then((r) => r.text()),
+    ]);
+
+    const kioskFnMatch = kioskHtml.match(/function escapeText\(str\)\s*\{[\s\S]*?\n\s*\}/);
+    const adminFnMatch = adminHtml.match(/function esc\(str\)\s*\{[\s\S]*?\n\s*\}/);
+    assert.ok(kioskFnMatch, 'Expected escapeText() in kiosk HTML');
+    assert.ok(adminFnMatch, 'Expected esc() in admin HTML');
+
+    const payload = `Maarten " onerror="alert(1)'<&>`;
+    const expected = 'Maarten &quot; onerror=&quot;alert(1)&#39;&lt;&amp;&gt;';
+    const runKioskEscape = new Function('str', `${kioskFnMatch[0]}; return escapeText(str);`);
+    const runAdminEscape = new Function('str', `${adminFnMatch[0]}; return esc(str);`);
+    assert.equal(runKioskEscape(payload), expected);
+    assert.equal(runAdminEscape(payload), expected);
+
+    // Trusted loopback/private proxies with valid http/https schemes
+    assert.equal(getForwardedProto(makeForwardedProtoReq('127.0.0.1', 'https')), 'https');
+    assert.equal(
+      getForwardedProto(makeForwardedProtoReq('::ffff:127.0.0.1', 'http, https')),
+      'http',
+    );
+    assert.equal(getForwardedProto(makeForwardedProtoReq('fdaa:0:1::1', 'https')), 'https');
+    assert.equal(getForwardedProto(makeForwardedProtoReq('10.0.0.5', 'https')), 'https');
+
+    // Public IPs must NOT be trusted for x-forwarded-proto
+    assert.equal(getForwardedProto(makeForwardedProtoReq('203.0.113.42', 'http')), undefined);
+    assert.equal(getForwardedProto(makeForwardedProtoReq('2001:db8::1', 'https')), undefined);
+
+    // Non-http(s) schemes are rejected even from trusted proxies
+    assert.equal(getForwardedProto(makeForwardedProtoReq('127.0.0.1', 'javascript')), undefined);
+    assert.equal(getForwardedProto(makeForwardedProtoReq('127.0.0.1', 'data')), undefined);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    db.close();
   }
 });
