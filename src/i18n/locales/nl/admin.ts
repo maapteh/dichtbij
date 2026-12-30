@@ -152,6 +152,7 @@ export function nlAdmin(recipientName: string): AdminUiStrings {
       videoCallCaptionsOff: 'Uit (standaard — geen downloads)',
       videoCallCaptionsNl: 'Nederlands (eenmalig ~41 MB)',
       videoCallCaptionsEn: 'Engels (eenmalig ~36 MB)',
+      videoCallNightBlocked: `Bellen is uitgeschakeld tijdens de nachturen zodat ${recipientName} rustig kan slapen.`,
       startCallBtn: 'Start videogesprek',
       endCallBtn: 'Gesprek beëindigen',
       tabletQrTitle: 'Tablet koppelen met QR-code',

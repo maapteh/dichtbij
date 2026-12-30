@@ -72,7 +72,9 @@ export const nlTelegram: TelegramTranslations = {
     `ℹ️ AI is even niet bereikbaar. Wil je je originele bericht op het scherm van ${recipientName} zetten?`,
   notePreviewHeader: (recipientName) => `✨ Voorstel voor het scherm van ${recipientName}:`,
   noteOriginalLabel: 'Origineel:',
-  callDisabled: '📹 Videobellen (bèta) staat uit. Zet het eerst aan via /admin → Instellingen.',
+  callDisabled: '📹 Videobellen (bèta) staat uit. Zet het eerst aan via /admin → Videobellen.',
+  callNightBlocked: (recipientName, nightRange) =>
+    `🌙 Bellen staat uit tijdens de nachturen (${nightRange}) zodat ${recipientName} rustig kan slapen.`,
   callOpenBtn: '📹 Open videogesprek',
   callEndBtn: '🔴 Ophangen',
   callLinkNote: 'Open de link hieronder om deel te nemen:',

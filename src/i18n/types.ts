@@ -197,6 +197,7 @@ export interface AdminUiStrings {
     videoCallCaptionsOff: string;
     videoCallCaptionsNl: string;
     videoCallCaptionsEn: string;
+    videoCallNightBlocked: string;
     startCallBtn: string;
     endCallBtn: string;
     tabletQrTitle: string;
@@ -302,6 +303,7 @@ export interface TelegramTranslations {
   notePreviewHeader: (recipientName: string) => string;
   noteOriginalLabel: string;
   callDisabled: string;
+  callNightBlocked: (recipientName: string, nightRange: string) => string;
   callOpenBtn: string;
   callEndBtn: string;
   callLinkNote: string;

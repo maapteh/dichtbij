@@ -7,7 +7,13 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { resolvePersonByName } from '../../bot/avatars.js';
 import type { ActiveCallRecord } from '../../db/database.js';
-import { resolveVideoCallSettings } from '../../display/viewModel.js';
+import {
+  isWithinNightHours,
+  resolveActiveLanguage,
+  resolveRecipientName,
+  resolveVideoCallSettings,
+} from '../../display/viewModel.js';
+import { getAdminTranslations } from '../../i18n/index.js';
 import { inferPublicBaseUrl, type ApiRouteContext } from './context.js';
 
 export interface AsrAssetSpec {
@@ -190,6 +196,17 @@ export function createCallRouter(ctx: ApiRouteContext): Router {
     const videoCall = resolveVideoCallSettings(db);
     if (!videoCall.enabled) {
       res.status(403).json({ error: 'Video calling is disabled in Settings.' });
+      return;
+    }
+    const { isNight, nightRange } = isWithinNightHours(db, config);
+    if (isNight) {
+      const ui = getAdminTranslations(
+        resolveActiveLanguage(db, config),
+        resolveRecipientName(db, config),
+      );
+      res.status(409).json({
+        error: `${ui.settings.videoCallNightBlocked} (${nightRange})`,
+      });
       return;
     }
     const parsed = startCallSchema.safeParse(req.body ?? {});

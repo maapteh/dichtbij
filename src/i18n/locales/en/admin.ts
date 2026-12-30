@@ -152,6 +152,7 @@ export function enAdmin(recipientName: string): AdminUiStrings {
       videoCallCaptionsOff: 'Off (default — no downloads)',
       videoCallCaptionsNl: 'Dutch (one-time ~41 MB)',
       videoCallCaptionsEn: 'English (one-time ~36 MB)',
+      videoCallNightBlocked: `Calling is paused during night hours so ${recipientName} can rest peacefully.`,
       startCallBtn: 'Start video call',
       endCallBtn: 'End call',
       tabletQrTitle: 'Pair tablet with QR code',

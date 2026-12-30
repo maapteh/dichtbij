@@ -851,15 +851,43 @@ test('Opt-in private WebRTC video calling is disabled by default and works end-t
     });
     assert.equal(disabledRes.status, 403);
 
-    // Enable built-in private WebRTC
-    const enableRes = await fetch(`${base}/api/settings`, {
+    // Enable built-in private WebRTC (and test night-hours quiet block deterministically 24/7)
+    const nowHour = Number(
+      new Intl.DateTimeFormat('en-GB', {
+        timeZone: config.timezone,
+        hour: '2-digit',
+        hourCycle: 'h23',
+      }).format(new Date()),
+    );
+    const enableNightRes = await fetch(`${base}/api/settings`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         videoCallEnabled: true,
+        nightStartHour: nowHour,
+        nightEndHour: (nowHour + 1) % 24,
       }),
     });
-    assert.equal(enableRes.status, 200);
+    assert.equal(enableNightRes.status, 200);
+
+    // During configured night hours -> 409 Conflict
+    const nightBlockedRes = await fetch(`${base}/api/call/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ callerName: 'Maarten' }),
+    });
+    assert.equal(nightBlockedRes.status, 409);
+
+    // Outside night hours -> starting a call succeeds
+    const enableDayRes = await fetch(`${base}/api/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nightStartHour: 0,
+        nightEndHour: 0,
+      }),
+    });
+    assert.equal(enableDayRes.status, 200);
 
     // Start call -> returns private 128-bit /call/:id WebRTC URL & serves /call/:id page
     const startRes = await fetch(`${base}/api/call/start`, {
@@ -1040,8 +1068,10 @@ test('Caller page uses on-device TinyASR WASM captions (no cloud SpeechRecogniti
   const base = `http://127.0.0.1:${port}`;
 
   try {
-    // Enable video calling and start a call
+    // Enable video calling and start a call (disable night window so test is 24/7 deterministic)
     db.setSetting('videoCallEnabled', 'true');
+    db.setSetting('nightStartHour', '0');
+    db.setSetting('nightEndHour', '0');
     const startRes = await fetch(`${base}/api/call/start`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

@@ -185,6 +185,24 @@ export function resolveNightHours(
   return { nightStartHour, nightEndHour };
 }
 
+function formatHourLabel(hour: number): string {
+  return `${String(hour).padStart(2, '0')}:00`;
+}
+
+export function isWithinNightHours(
+  db: DichtbijDatabase,
+  config: AppConfig,
+  now = new Date(),
+): { isNight: boolean; nightRange: string } {
+  const { nightStartHour, nightEndHour } = resolveNightHours(db, config);
+  const zoned = getZonedDateParts(now, config.timezone);
+  const isNight = getPartOfDay(zoned.hour, nightStartHour, nightEndHour) === 'night';
+  return {
+    isNight,
+    nightRange: `${formatHourLabel(nightStartHour)}–${formatHourLabel(nightEndHour)}`,
+  };
+}
+
 export function resolveDefaultDinnerTime(db: DichtbijDatabase): string {
   const raw = db.getSetting('defaultDinnerTime')?.trim() ?? '';
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(raw) ? raw : '17:30';

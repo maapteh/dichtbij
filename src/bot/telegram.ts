@@ -6,6 +6,7 @@ import type { DichtbijDatabase } from '../db/database.js';
 import { renderEinkPng } from '../display/einkPng.js';
 import {
   buildDashboardViewModel,
+  isWithinNightHours,
   resolveActiveLanguage,
   resolveDefaultDinnerTime,
   resolveRecipientName,
@@ -646,6 +647,12 @@ export function createTelegramBot(deps: {
 
     if (!videoCall.enabled) {
       await ctx.reply(tg.callDisabled);
+      return;
+    }
+
+    const { isNight, nightRange } = isWithinNightHours(db, config);
+    if (isNight) {
+      await ctx.reply(tg.callNightBlocked(recipientName, nightRange));
       return;
     }
 

@@ -71,7 +71,9 @@ export const enTelegram: TelegramTranslations = {
     `ℹ️ AI is temporarily unavailable. Would you like to show your original message on ${recipientName}'s screen?`,
   notePreviewHeader: (recipientName) => `✨ Preview for ${recipientName}'s screen:`,
   noteOriginalLabel: 'Original:',
-  callDisabled: '📹 Video calling (beta) is disabled. Enable it first in /admin → Settings.',
+  callDisabled: '📹 Video calling (beta) is disabled. Enable it first in /admin → Video calling.',
+  callNightBlocked: (recipientName, nightRange) =>
+    `🌙 Video calling is paused during night hours (${nightRange}) so ${recipientName} can rest peacefully.`,
   callOpenBtn: '📹 Open video call',
   callEndBtn: '🔴 End call',
   callLinkNote: 'Tap below to join the video call:',

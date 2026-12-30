@@ -553,12 +553,17 @@ export function renderCallView(vm: DashboardViewModel, ui: AdminUiStrings): stri
           </select>
         </div>
         <div id="video-call-status" class="status-msg" role="status"></div>
+        ${
+          vm.isNightMode
+            ? `<p class="muted" style="margin:10px 0 0;">${escapeHtml(ui.settings.videoCallNightBlocked)} (${String(vm.nightStartHour).padStart(2, '0')}:00–${String(vm.nightEndHour).padStart(2, '0')}:00)</p>`
+            : ''
+        }
         <div id="video-call-actions" class="actions ${vm.videoCall.enabled ? '' : 'hidden'}">
           <button type="button" class="secondary icon-btn" onclick="endVideoCall()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
             <span>${escapeHtml(ui.settings.endCallBtn)}</span>
           </button>
-          <button type="button" class="icon-btn" onclick="startVideoCall()">
+          <button type="button" class="icon-btn" onclick="startVideoCall()" ${vm.isNightMode ? 'disabled' : ''}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
             <span>${escapeHtml(ui.settings.startCallBtn)}</span>
           </button>
