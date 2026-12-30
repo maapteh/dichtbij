@@ -353,6 +353,7 @@ export function renderKioskPage(
     }
 
     .dinner-desc {
+      margin-top: -8px;
       font-size: clamp(1.15rem, calc(1.8vw * var(--text-scale, 1)), 1.45rem);
       font-weight: 500;
       line-height: 1.35;
