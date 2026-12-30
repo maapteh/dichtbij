@@ -47,8 +47,6 @@ export function renderAdminHeader(
         <button type="button" class="lang-btn ${vm.language === 'en' ? 'is-active' : ''}" lang="en" aria-pressed="${vm.language === 'en' ? 'true' : 'false'}"${vm.language === 'en' ? ' aria-current="page"' : ''} onclick="switchLanguage('en')"><span class="lang-flag" aria-hidden="true">🇬🇧</span> EN<span class="sr-only"> — English</span></button>
       </div>
       <button type="button" id="night-toggle" class="pill pill-primary icon-btn" aria-pressed="false" onclick="toggleNightMode()"><svg id="night-toggle-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span id="night-toggle-label">${escapeHtml(ui.header.nightMode)}</span></button>
-      <a id="link-kiosk" class="pill" href="/" target="_blank" rel="noopener noreferrer">${escapeHtml(ui.header.openKiosk)}<svg class="ext-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${escapeHtml(ui.header.opensInNewWindow)}"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg></a>
-      <a id="link-eink-png" class="pill" href="/api/display/eink.png?theme=light" target="_blank" rel="noopener noreferrer">${escapeHtml(ui.header.einkPng)}<svg class="ext-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${escapeHtml(ui.header.opensInNewWindow)}"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg></a>
     </nav>
   </header>`;
 }
@@ -75,11 +73,17 @@ export function renderPreviewColumn(ui: AdminUiStrings, displayToken = ''): stri
             <img id="eink-preview" class="eink-frame" width="800" height="480" src="${escapeHtml(initialEinkSrc)}" fetchpriority="high" decoding="async" alt="${escapeHtml(ui.preview.tabEink)}" />
           </div>
         </div>
-        <p class="muted eink-hint">${escapeHtml(ui.preview.einkHint)}</p>
+        <div class="preview-footer">
+          <p class="muted eink-hint">${escapeHtml(ui.preview.einkHint)}</p>
+          <a id="link-eink-png" class="pill" href="/api/display/eink.png?theme=light" target="_blank" rel="noopener noreferrer">${escapeHtml(ui.header.einkPng)}<svg class="ext-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${escapeHtml(ui.header.opensInNewWindow)}"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg></a>
+        </div>
       </div>
 
       <div id="panel-tablet" role="tabpanel" aria-labelledby="tab-tablet" class="hidden">
         <iframe id="kiosk-preview" class="kiosk-frame" src="about:blank" loading="lazy" allow="camera; microphone; autoplay" title="${escapeHtml(ui.preview.tabTablet)}"></iframe>
+        <div class="preview-footer preview-footer-end">
+          <a id="link-kiosk" class="pill" href="/" target="_blank" rel="noopener noreferrer">${escapeHtml(ui.header.openKiosk)}<svg class="ext-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${escapeHtml(ui.header.opensInNewWindow)}"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg></a>
+        </div>
       </div>
     </section>`;
 }

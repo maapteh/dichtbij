@@ -707,9 +707,20 @@ body.dark-mode .eink-wood-frame {
   display: block;
 }
 .eink-hint {
-  margin-top: 12px;
+  margin: 0;
   font-size: 0.78rem;
   font-style: italic;
+}
+.preview-footer {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.preview-footer-end {
+  justify-content: flex-end;
 }
 .kiosk-frame {
   width: 100%;
@@ -1414,9 +1425,7 @@ body[data-skin='warm']:not(.dark-mode) .lang-btn.is-active {
     font-size: 1.08rem;
   }
   .topbar-sub,
-  .lang-flag,
-  #link-kiosk,
-  #link-eink-png {
+  .lang-flag {
     display: none;
   }
   .topbar-links {

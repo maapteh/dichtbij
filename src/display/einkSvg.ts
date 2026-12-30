@@ -142,13 +142,13 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
   let leftVisualBottom = 128;
 
   if (!dinner) {
-    const emptyLines = wrapText(vm.labels.mealsEmpty, LEFT_W, 19, 3, false);
+    const emptyLines = wrapText(vm.labels.mealsEmpty, LEFT_W, 18, 3, false, false);
     emptyLines.forEach((line, idx) => {
       parts.push(
-        `<text x="${LEFT_X}" y="${152 + idx * 28}" font-family="${font}" font-size="19" fill="${mutedInk}">${escapeXml(line)}</text>`,
+        `<text x="${LEFT_X}" y="${146 + idx * 26}" font-family="${font}" font-size="18" fill="${mutedInk}">${escapeXml(line)}</text>`,
       );
     });
-    leftVisualBottom = 152 + Math.max(0, emptyLines.length - 1) * 28 + 4;
+    leftVisualBottom = 146 + Math.max(0, emptyLines.length - 1) * 26 + 4;
   } else {
     const isToday = dinner.isToday;
     const badgeBg = isToday ? ink : bg;
@@ -396,10 +396,13 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
       }
     });
   } else {
-    parts.push(
-      `<text x="${RIGHT_X}" y="${rightTop + 14}" font-family="${font}" font-size="18" fill="${mutedInk}">${escapeXml(vm.labels.visitsEmptyToday)}</text>`,
-    );
-    let itemVisualBottom = rightTop + 18;
+    const emptyVisitLines = wrapText(vm.labels.visitsEmptyToday, RIGHT_W, 18, 3, false, false);
+    emptyVisitLines.forEach((line, idx) => {
+      parts.push(
+        `<text x="${RIGHT_X}" y="${146 + idx * 26}" font-family="${font}" font-size="18" fill="${mutedInk}">${escapeXml(line)}</text>`,
+      );
+    });
+    let itemVisualBottom = 146 + Math.max(0, emptyVisitLines.length - 1) * 26 + 4;
 
     if (vm.nextUpcomingVisit) {
       const v = vm.nextUpcomingVisit;
