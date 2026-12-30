@@ -671,6 +671,7 @@ test('Display settings persist via /api/settings and /api/dashboard supports 304
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         displayTheme: 'night',
+        displayTextSize: 'xlarge',
         refreshIntervalSec: 300,
         nightStartHour: 20,
         nightEndHour: 8,
@@ -680,16 +681,24 @@ test('Display settings persist via /api/settings and /api/dashboard supports 304
     assert.equal(putRes.status, 200);
     const settings = (await putRes.json()) as {
       displayTheme: string;
+      displayTextSize: string;
       refreshIntervalSec: number;
       nightStartHour: number;
       nightEndHour: number;
       defaultDinnerTime: string;
     };
     assert.equal(settings.displayTheme, 'night');
+    assert.equal(settings.displayTextSize, 'xlarge');
     assert.equal(settings.refreshIntervalSec, 300);
     assert.equal(settings.nightStartHour, 20);
     assert.equal(settings.nightEndHour, 8);
     assert.equal(settings.defaultDinnerTime, '18:00');
+
+    // Tablet display receives data-text-size="xlarge" and E-Ink scales font sizes
+    const kioskHtml = await (await fetch(`${base}/`)).text();
+    assert.ok(kioskHtml.includes('data-text-size="xlarge"'));
+    const einkSvg = await (await fetch(`${base}/api/display/eink.svg`)).text();
+    assert.ok(einkSvg.includes('font-size="41"'));
 
     // Menu extraction uses configured defaultDinnerTime and defaults to dinner
     const extractRes = await fetch(`${base}/api/meals/extract-menu`, {

@@ -6,7 +6,11 @@ import { renderSVG } from 'uqr';
 import { getAvatarMimeType, isValidAvatarFilename } from '../../bot/avatars.js';
 import { renderEinkPng } from '../../display/einkPng.js';
 import { renderEinkSvg } from '../../display/einkSvg.js';
-import { buildDashboardViewModel, resolveActiveLanguage } from '../../display/viewModel.js';
+import {
+  buildDashboardViewModel,
+  resolveActiveLanguage,
+  resolveDisplayTextSize,
+} from '../../display/viewModel.js';
 import { getZonedDateParts } from '../../i18n/index.js';
 import { inferPublicBaseUrl, type ApiRouteContext } from './context.js';
 
@@ -124,7 +128,8 @@ export function createDisplayRouter(ctx: ApiRouteContext): Router {
     const now = new Date();
     const zoned = getZonedDateParts(now, config.timezone);
     const activeLang = resolveActiveLanguage(db, config, langOverride);
-    const cacheKey = `${db.getVersion()}|${zoned.isoDate}|${zoned.timeString}|${activeLang}|${theme}|${width ?? 800}x${height ?? 480}`;
+    const textSize = resolveDisplayTextSize(db);
+    const cacheKey = `${db.getVersion()}|${zoned.isoDate}|${zoned.timeString}|${activeLang}|${theme}|${textSize}|${width ?? 800}x${height ?? 480}`;
     const etag = `W/"${crypto.createHash('sha1').update(cacheKey).digest('base64url')}"`;
     res.setHeader('ETag', etag);
     if (req.header('if-none-match') === etag) {

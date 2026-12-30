@@ -912,6 +912,7 @@ export function renderAdminClientScript(
       const rawSkin = document.getElementById('setting-skin').value;
       const adminSkin = rawSkin === 'warm' || rawSkin === 'calm' ? rawSkin : 'default';
       const displayTheme = document.getElementById('setting-display-theme').value;
+      const displayTextSize = document.getElementById('setting-text-size').value;
       const rawRefresh = Number(document.getElementById('setting-refresh').value);
       const refreshIntervalSec = Number.isInteger(rawRefresh) ? rawRefresh : 60;
       const nightStartHour = Number(document.getElementById('setting-night-start').value);
@@ -925,6 +926,7 @@ export function renderAdminClientScript(
           language,
           adminSkin,
           displayTheme,
+          displayTextSize,
           refreshIntervalSec,
           nightStartHour,
           nightEndHour,

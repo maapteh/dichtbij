@@ -1,5 +1,12 @@
 import { loadAvatarDataUri } from '../bot/avatars.js';
-import type { DashboardViewModel } from './viewModel.js';
+import type { DashboardViewModel, DisplayTextSize } from './viewModel.js';
+
+const EINK_TEXT_SCALE: Record<DisplayTextSize, number> = {
+  small: 0.9,
+  normal: 1,
+  large: 1.08,
+  xlarge: 1.15,
+};
 
 function escapeXml(value: string): string {
   return value
@@ -103,6 +110,8 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
   const dividerInk = isDark ? '#555555' : '#B0B0B0';
 
   const font = 'Liberation Sans, Helvetica Neue, Arial, DejaVu Sans, sans-serif';
+  const scale = EINK_TEXT_SCALE[vm.displayTextSize ?? 'normal'] ?? 1;
+  const fs = (px: number) => Math.round(px * scale);
   const parts: string[] = [];
 
   parts.push(
@@ -111,10 +120,11 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
   );
 
   // Header bar: Day + Part of day (left) & Large Clock (right)
+  const headerScale = 1 + (scale - 1) * 0.5;
   parts.push(
-    `<text x="28" y="54" font-family="${font}" font-size="38" font-weight="700" fill="${ink}">${escapeXml(vm.weekday)} · ${escapeXml(vm.partOfDayLabel)}</text>`,
-    `<text x="28" y="84" font-family="${font}" font-size="22" font-weight="500" fill="${mutedInk}">${escapeXml(vm.shortDate)}</text>`,
-    `<text x="772" y="64" text-anchor="end" font-family="${font}" font-size="52" font-weight="700" fill="${ink}">${escapeXml(vm.timeString)}</text>`,
+    `<text x="28" y="54" font-family="${font}" font-size="${Math.round(38 * headerScale)}" font-weight="700" fill="${ink}">${escapeXml(vm.weekday)} · ${escapeXml(vm.partOfDayLabel)}</text>`,
+    `<text x="28" y="84" font-family="${font}" font-size="${Math.round(22 * headerScale)}" font-weight="500" fill="${mutedInk}">${escapeXml(vm.shortDate)}</text>`,
+    `<text x="772" y="64" text-anchor="end" font-family="${font}" font-size="${Math.round(52 * headerScale)}" font-weight="700" fill="${ink}">${escapeXml(vm.timeString)}</text>`,
   );
 
   // 50% / 50% column geometry inside 800x480 (left: 28..384 = 356px, gutter: 32px, right: 416..772 = 356px)
@@ -171,12 +181,14 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
     );
 
     // Clear dinner dish title sized cleanly for 50% column (356px wide)
-    const titleLines = wrapText(dinner.title, LEFT_W, 24, 3, true);
+    const baseTitleSize = fs(24);
+    const titleLines = wrapText(dinner.title, LEFT_W, baseTitleSize, 3, true, false);
+    const descSize = fs(17);
     const descLines = dinner.description
-      ? wrapText(dinner.description, LEFT_W, 17, hasActivities ? 1 : 2, false)
+      ? wrapText(dinner.description, LEFT_W, descSize, hasActivities ? 2 : 3, false, false)
       : [];
-    const titleFontSize = titleLines.length >= 3 ? 22 : 24;
-    const titleLineHeight = titleLines.length >= 3 ? 29 : 32;
+    const titleFontSize = titleLines.length >= 3 ? fs(22) : baseTitleSize;
+    const titleLineHeight = Math.round(titleFontSize * 1.32);
 
     let lastBaseline = 186;
     let textY = 186;
@@ -189,13 +201,13 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
     }
 
     if (descLines.length > 0) {
-      let descY = lastBaseline + 30;
+      let descY = lastBaseline + Math.round(descSize * 1.7);
       for (const line of descLines) {
         parts.push(
-          `<text x="${LEFT_X}" y="${descY}" font-family="${font}" font-size="17" font-weight="500" fill="${mutedInk}">${escapeXml(line)}</text>`,
+          `<text x="${LEFT_X}" y="${descY}" font-family="${font}" font-size="${descSize}" font-weight="500" fill="${mutedInk}">${escapeXml(line)}</text>`,
         );
         lastBaseline = descY;
-        descY += 22;
+        descY += Math.round(descSize * 1.3);
       }
     }
     leftVisualBottom = lastBaseline + 5;
@@ -210,18 +222,23 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
     let actBaseline = divY + GAP + 13;
 
     // Pre-filter to only activities whose full wrapped text fits cleanly above y=466 (no ellipsis)
+    const actTitleSize = fs(19);
+    const actTitleLH = Math.round(actTitleSize * 1.22);
+    const actLocSize = fs(15);
+    const actLocLH = Math.round(actLocSize * 1.26);
     const preparedActivities = visibleActivities.map((act) => ({
       act,
-      titleLines: wrapText(act.title, LEFT_W, 19, 2, true, false),
-      locLines: act.location ? wrapText(act.location, LEFT_W, 15, 2, false, false) : [],
+      titleLines: wrapText(act.title, LEFT_W, actTitleSize, 3, true, false),
+      locLines: act.location ? wrapText(act.location, LEFT_W, actLocSize, 3, false, false) : [],
     }));
     const activitiesToRender: typeof preparedActivities = [];
     let simBaseline = actBaseline;
     for (const item of preparedActivities) {
-      const titleEnd = simBaseline + 25 + Math.max(0, item.titleLines.length - 1) * 23;
+      const titleEnd =
+        simBaseline + actTitleLH + 2 + Math.max(0, item.titleLines.length - 1) * actTitleLH;
       const neededBottom =
         item.locLines.length > 0
-          ? titleEnd + 21 + Math.max(0, item.locLines.length - 1) * 19 + 4
+          ? titleEnd + actLocLH + 2 + Math.max(0, item.locLines.length - 1) * actLocLH + 4
           : titleEnd + 5;
       if (neededBottom > 466) break;
       activitiesToRender.push(item);
@@ -237,7 +254,7 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
     activitiesToRender.forEach(({ act, titleLines, locLines }, idx) => {
       const hasMoreBelow = idx < activitiesToRender.length - 1;
       parts.push(
-        `<text x="${LEFT_X}" y="${actBaseline}" font-family="${font}" font-size="16" font-weight="700" fill="${ink}">${escapeXml(act.timeRange)}</text>`,
+        `<text x="${LEFT_X}" y="${actBaseline}" font-family="${font}" font-size="${fs(16)}" font-weight="700" fill="${ink}">${escapeXml(act.timeRange)}</text>`,
       );
 
       if (act.isNow) {
@@ -250,11 +267,11 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
         );
       }
 
-      let lastLineY = actBaseline + 25;
+      let lastLineY = actBaseline + actTitleLH + 2;
       titleLines.forEach((line, lineIdx) => {
-        const y = actBaseline + 25 + lineIdx * 23;
+        const y = actBaseline + actTitleLH + 2 + lineIdx * actTitleLH;
         parts.push(
-          `<text x="${LEFT_X}" y="${y}" font-family="${font}" font-size="19" font-weight="700" fill="${ink}">${escapeXml(line)}</text>`,
+          `<text x="${LEFT_X}" y="${y}" font-family="${font}" font-size="${actTitleSize}" font-weight="700" fill="${ink}">${escapeXml(line)}</text>`,
         );
         lastLineY = y;
       });
@@ -262,9 +279,9 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
       let itemVisualBottom = lastLineY + 5;
       if (locLines.length > 0) {
         locLines.forEach((line, lineIdx) => {
-          const y = lastLineY + 21 + lineIdx * 19;
+          const y = lastLineY + actLocLH + 2 + lineIdx * actLocLH;
           parts.push(
-            `<text x="${LEFT_X}" y="${y}" font-family="${font}" font-size="15" font-weight="500" fill="${mutedInk}">${escapeXml(line)}</text>`,
+            `<text x="${LEFT_X}" y="${y}" font-family="${font}" font-size="${actLocSize}" font-weight="500" fill="${mutedInk}">${escapeXml(line)}</text>`,
           );
           itemVisualBottom = y + 4;
         });
@@ -313,41 +330,46 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
   if (vm.todayVisits.length > 0) {
     const shownVisits = vm.todayVisits.slice(0, 2);
     const visitTextWidth = RIGHT_W - 44 - 14;
+    const visitDaySize = fs(18);
+    const visitWhoSize = fs(22);
+    const visitNoteSize = fs(16);
     shownVisits.forEach((visit, idx) => {
       const who = visit.relationship
         ? `${visit.visitorName} (${visit.relationship})`
         : visit.visitorName;
-      const dayLines = wrapText(visit.dayLabel, visitTextWidth, 18, 2, true);
-      const whoLines = wrapText(who, visitTextWidth, 22, 2, true);
-      const noteLines = visit.note ? wrapText(visit.note, visitTextWidth, 16, 2, false) : [];
+      const dayLines = wrapText(visit.dayLabel, visitTextWidth, visitDaySize, 3, true, false);
+      const whoLines = wrapText(who, visitTextWidth, visitWhoSize, 3, true, false);
+      const noteLines = visit.note
+        ? wrapText(visit.note, visitTextWidth, visitNoteSize, 3, false, false)
+        : [];
 
       let lineY = rightTop + 14;
       let lastBaseline = lineY;
       for (const line of dayLines) {
         parts.push(
-          `<text x="${RIGHT_X}" y="${lineY}" font-family="${font}" font-size="18" font-weight="700" fill="${ink}">${escapeXml(line)}</text>`,
+          `<text x="${RIGHT_X}" y="${lineY}" font-family="${font}" font-size="${visitDaySize}" font-weight="700" fill="${ink}">${escapeXml(line)}</text>`,
         );
         lastBaseline = lineY;
-        lineY += 22;
+        lineY += Math.round(visitDaySize * 1.24);
       }
 
-      lineY = lastBaseline + 27;
+      lineY = lastBaseline + Math.round(visitWhoSize * 1.24);
       for (const line of whoLines) {
         parts.push(
-          `<text x="${RIGHT_X}" y="${lineY}" font-family="${font}" font-size="22" font-weight="700" fill="${ink}">${escapeXml(line)}</text>`,
+          `<text x="${RIGHT_X}" y="${lineY}" font-family="${font}" font-size="${visitWhoSize}" font-weight="700" fill="${ink}">${escapeXml(line)}</text>`,
         );
         lastBaseline = lineY;
-        lineY += 26;
+        lineY += Math.round(visitWhoSize * 1.2);
       }
 
       if (noteLines.length > 0) {
-        lineY = lastBaseline + 24;
+        lineY = lastBaseline + Math.round(visitNoteSize * 1.48);
         for (const line of noteLines) {
           parts.push(
-            `<text x="${RIGHT_X}" y="${lineY}" font-family="${font}" font-size="16" fill="${mutedInk}">${escapeXml(line)}</text>`,
+            `<text x="${RIGHT_X}" y="${lineY}" font-family="${font}" font-size="${visitNoteSize}" fill="${mutedInk}">${escapeXml(line)}</text>`,
           );
           lastBaseline = lineY;
-          lineY += 21;
+          lineY += Math.round(visitNoteSize * 1.3);
         }
       }
       const textBottom = lastBaseline + 4;
@@ -383,8 +405,8 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
       const v = vm.nextUpcomingVisit;
       const upcomingTextWidth = RIGHT_W - 40 - 14;
       const who = v.relationship ? `${v.visitorName} (${v.relationship})` : v.visitorName;
-      const headerLines = wrapText(v.dayLabel, upcomingTextWidth, 15, 2, true);
-      const whoLines = wrapText(who, upcomingTextWidth, 20, 2, true);
+      const headerLines = wrapText(v.dayLabel, upcomingTextWidth, 15, 3, true, false);
+      const whoLines = wrapText(who, upcomingTextWidth, 20, 3, true, false);
 
       const upTop = itemVisualBottom + 14;
       let lineY = upTop + 12;
@@ -424,21 +446,24 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
 
   // --- RIGHT COLUMN BOTTOM (50%): FAMILY MESSAGES (equal-gap divider only between multiple messages) ---
   if (hasMessages) {
+    const msgSize = fs(19);
+    const msgLH = Math.round(msgSize * 1.32);
+    const sigSize = fs(17);
     let msgBaseline = rightTop + 14;
     parts.push(
-      `<text x="${RIGHT_X}" y="${msgBaseline}" font-family="${font}" font-size="19" font-weight="700" fill="${ink}">${escapeXml(vm.labels.messagesTitle)}</text>`,
+      `<text x="${RIGHT_X}" y="${msgBaseline}" font-family="${font}" font-size="${msgSize}" font-weight="700" fill="${ink}">${escapeXml(vm.labels.messagesTitle)}</text>`,
     );
-    msgBaseline += 28;
+    msgBaseline += Math.round(msgSize * 1.48);
 
-    const maxLinesPerMsg = visibleMessages.length > 1 ? 2 : 4;
+    const maxLinesPerMsg = visibleMessages.length > 1 ? 3 : 4;
     visibleMessages.forEach((msg, idx) => {
       if (msgBaseline > 425) return;
-      const msgLines = wrapText(msg.displayText, RIGHT_W, 19, maxLinesPerMsg, false);
+      const msgLines = wrapText(msg.displayText, RIGHT_W, msgSize, maxLinesPerMsg, false, false);
       for (const line of msgLines) {
         parts.push(
-          `<text x="${RIGHT_X}" y="${msgBaseline}" font-family="${font}" font-size="19" font-weight="500" fill="${ink}">${escapeXml(line)}</text>`,
+          `<text x="${RIGHT_X}" y="${msgBaseline}" font-family="${font}" font-size="${msgSize}" font-weight="500" fill="${ink}">${escapeXml(line)}</text>`,
         );
-        msgBaseline += 25;
+        msgBaseline += msgLH;
       }
       const sigBaseline = Math.min(msgBaseline + 4, 446);
       const msgAvatarUri = loadAvatarDataUri(msg.senderAvatar, options.avatarDir);
@@ -451,11 +476,11 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
           `<defs><clipPath id="${clipId}"><circle cx="${avatarCx}" cy="${avatarCy}" r="${avatarR}" /></clipPath></defs>`,
           `<image href="${msgAvatarUri}" x="${avatarCx - avatarR}" y="${avatarCy - avatarR}" width="${avatarR * 2}" height="${avatarR * 2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipId})" />`,
           `<circle cx="${avatarCx}" cy="${avatarCy}" r="${avatarR}" fill="none" stroke="${ink}" stroke-width="1.2" />`,
-          `<text x="${avatarCx - avatarR - 8}" y="${sigBaseline}" text-anchor="end" font-family="${font}" font-size="17" font-weight="700" fill="${ink}">${escapeXml(msg.senderName)}</text>`,
+          `<text x="${avatarCx - avatarR - 8}" y="${sigBaseline}" text-anchor="end" font-family="${font}" font-size="${sigSize}" font-weight="700" fill="${ink}">${escapeXml(msg.senderName)}</text>`,
         );
       } else {
         parts.push(
-          `<text x="${RIGHT_END}" y="${sigBaseline}" text-anchor="end" font-family="${font}" font-size="17" font-weight="700" fill="${ink}">${escapeXml(msg.senderName)}</text>`,
+          `<text x="${RIGHT_END}" y="${sigBaseline}" text-anchor="end" font-family="${font}" font-size="${sigSize}" font-weight="700" fill="${ink}">${escapeXml(msg.senderName)}</text>`,
         );
       }
 

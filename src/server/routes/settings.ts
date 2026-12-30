@@ -8,8 +8,10 @@ import {
   saveCustomAvatar,
 } from '../../bot/avatars.js';
 import {
+  DISPLAY_TEXT_SIZES,
   resolveActiveLanguage,
   resolveDefaultDinnerTime,
+  resolveDisplayTextSize,
   resolveDisplayTheme,
   resolveNightHours,
   resolveRecipientName,
@@ -42,6 +44,7 @@ const settingsSchema = z.object({
   language: z.enum(['nl', 'en']).optional(),
   adminSkin: z.enum(['default', 'warm', 'calm']).optional(),
   displayTheme: z.enum(['auto', 'day', 'night', 'eink', 'eink-dark']).optional(),
+  displayTextSize: z.enum(DISPLAY_TEXT_SIZES).optional(),
   refreshIntervalSec: z
     .number()
     .int()
@@ -91,6 +94,7 @@ export function createSettingsRouter(ctx: ApiRouteContext): Router {
         return s === 'warm' || s === 'calm' ? s : 'default';
       })(),
       displayTheme: resolveDisplayTheme(db),
+      displayTextSize: resolveDisplayTextSize(db),
       refreshIntervalSec: resolveRefreshIntervalSec(db),
       nightStartHour,
       nightEndHour,
@@ -124,6 +128,9 @@ export function createSettingsRouter(ctx: ApiRouteContext): Router {
     }
     if (parsed.data.displayTheme) {
       db.setSetting('displayTheme', parsed.data.displayTheme);
+    }
+    if (parsed.data.displayTextSize) {
+      db.setSetting('displayTextSize', parsed.data.displayTextSize);
     }
     if (parsed.data.refreshIntervalSec !== undefined) {
       db.setSetting('refreshIntervalSec', String(parsed.data.refreshIntervalSec));

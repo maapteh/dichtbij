@@ -171,6 +171,11 @@ export interface AdminUiStrings {
     displayThemeAuto: string;
     displayThemeDay: string;
     displayThemeNight: string;
+    displayTextSizeLabel: string;
+    displayTextSizeSmall: string;
+    displayTextSizeNormal: string;
+    displayTextSizeLarge: string;
+    displayTextSizeXlarge: string;
     refreshIntervalLabel: string;
     refreshLivePush: string;
     refreshWifiFast: string;

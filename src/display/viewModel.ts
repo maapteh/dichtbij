@@ -45,6 +45,12 @@ export interface DashboardActivity extends ActivityRecord {
 }
 
 export type DisplayThemePreference = 'auto' | 'day' | 'night' | 'eink' | 'eink-dark';
+export const DISPLAY_TEXT_SIZES = ['small', 'normal', 'large', 'xlarge'] as const;
+export type DisplayTextSize = (typeof DISPLAY_TEXT_SIZES)[number];
+
+function isDisplayTextSize(value: unknown): value is DisplayTextSize {
+  return typeof value === 'string' && (DISPLAY_TEXT_SIZES as readonly string[]).includes(value);
+}
 
 export interface VideoCallSettings {
   enabled: boolean;
@@ -65,6 +71,7 @@ export interface DashboardViewModel {
   greeting: string;
   isNightMode: boolean;
   displayTheme: DisplayThemePreference;
+  displayTextSize: DisplayTextSize;
   refreshIntervalSec: number;
   nightStartHour: number;
   nightEndHour: number;
@@ -136,6 +143,11 @@ export function resolveDisplayTheme(db: DichtbijDatabase): DisplayThemePreferenc
   return 'auto';
 }
 
+export function resolveDisplayTextSize(db: DichtbijDatabase): DisplayTextSize {
+  const saved = db.getSetting('displayTextSize');
+  return isDisplayTextSize(saved) ? saved : 'normal';
+}
+
 export function resolveRefreshIntervalSec(db: DichtbijDatabase): number {
   const raw = db.getSetting('refreshIntervalSec');
   if (raw === null) return 60;
@@ -188,6 +200,7 @@ export function buildDashboardViewModel(
   const language = resolveActiveLanguage(db, config, options?.languageOverride);
   const recipientName = resolveRecipientName(db, config);
   const displayTheme = resolveDisplayTheme(db);
+  const displayTextSize = resolveDisplayTextSize(db);
   const refreshIntervalSec = resolveRefreshIntervalSec(db);
   const { nightStartHour, nightEndHour } = resolveNightHours(db, config);
   const defaultDinnerTime = resolveDefaultDinnerTime(db);
@@ -334,6 +347,7 @@ export function buildDashboardViewModel(
     greeting: `${t.greetings[partOfDay]}, ${recipientName}`,
     isNightMode: partOfDay === 'night',
     displayTheme,
+    displayTextSize,
     refreshIntervalSec,
     nightStartHour,
     nightEndHour,

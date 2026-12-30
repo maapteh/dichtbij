@@ -13,7 +13,7 @@ export function renderKioskPage(
   }
 
   return `<!DOCTYPE html>
-<html lang="${escapeHtml(initialData.language)}">
+<html lang="${escapeHtml(initialData.language)}" data-text-size="${escapeHtml(initialData.displayTextSize)}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -29,6 +29,7 @@ export function renderKioskPage(
   <title>${escapeHtml(initialData.recipientName)} - Dashboard</title>
   <style>
     :root {
+      --text-scale: 1;
       --bg: #F6F8FA;
       --surface: #FFFFFF;
       --surface-highlight: #003B56;
@@ -104,6 +105,23 @@ export function renderKioskPage(
       --shadow: none;
     }
 
+    html[data-text-size="small"] {
+      --text-scale: 0.88;
+      font-size: 88%;
+    }
+    html[data-text-size="normal"] {
+      --text-scale: 1;
+      font-size: 100%;
+    }
+    html[data-text-size="large"] {
+      --text-scale: 1.15;
+      font-size: 115%;
+    }
+    html[data-text-size="xlarge"] {
+      --text-scale: 1.3;
+      font-size: 130%;
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -166,7 +184,7 @@ export function renderKioskPage(
     }
 
     .day-line {
-      font-size: clamp(2.2rem, 5vw, 4rem);
+      font-size: clamp(2.2rem, calc(5vw * var(--text-scale, 1)), 4rem);
       font-weight: 800;
       letter-spacing: -0.02em;
       line-height: 1.08;
@@ -177,13 +195,13 @@ export function renderKioskPage(
     }
 
     .date-greeting {
-      font-size: clamp(1.25rem, 2.3vw, 1.9rem);
+      font-size: clamp(1.25rem, calc(2.3vw * var(--text-scale, 1)), 1.9rem);
       color: var(--text-muted);
       font-weight: 500;
     }
 
     .clock {
-      font-size: clamp(3rem, 6.8vw, 5.4rem);
+      font-size: clamp(3rem, calc(6.8vw * var(--text-scale, 1)), 5.4rem);
       font-weight: 800;
       letter-spacing: -0.03em;
       line-height: 1;
@@ -219,7 +237,7 @@ export function renderKioskPage(
     }
 
     .panel-title {
-      font-size: clamp(1.1rem, 1.7vw, 1.4rem);
+      font-size: clamp(1.1rem, calc(1.7vw * var(--text-scale, 1)), 1.4rem);
       font-weight: 700;
       color: var(--text-muted);
       margin-bottom: 14px;
@@ -250,7 +268,7 @@ export function renderKioskPage(
     }
 
     .activity-time {
-      font-size: clamp(1.05rem, 1.7vw, 1.35rem);
+      font-size: clamp(1.05rem, calc(1.7vw * var(--text-scale, 1)), 1.35rem);
       font-weight: 700;
       color: var(--accent);
       font-variant-numeric: tabular-nums;
@@ -268,13 +286,13 @@ export function renderKioskPage(
     }
 
     .activity-title {
-      font-size: clamp(1.3rem, 2.2vw, 1.75rem);
+      font-size: clamp(1.3rem, calc(2.2vw * var(--text-scale, 1)), 1.75rem);
       font-weight: 800;
       line-height: 1.25;
     }
 
     .activity-location {
-      font-size: clamp(1rem, 1.5vw, 1.2rem);
+      font-size: clamp(1rem, calc(1.5vw * var(--text-scale, 1)), 1.2rem);
       color: var(--text-muted);
       font-weight: 500;
     }
@@ -298,7 +316,7 @@ export function renderKioskPage(
       display: flex;
       align-items: center;
       gap: 12px;
-      font-size: clamp(1.15rem, 1.9vw, 1.5rem);
+      font-size: clamp(1.15rem, calc(1.9vw * var(--text-scale, 1)), 1.5rem);
       font-weight: 700;
       color: var(--accent);
       font-variant-numeric: tabular-nums;
@@ -313,7 +331,7 @@ export function renderKioskPage(
     .badge {
       padding: 6px 15px;
       border-radius: 999px;
-      font-size: clamp(0.88rem, 1.3vw, 1.02rem);
+      font-size: clamp(0.88rem, calc(1.3vw * var(--text-scale, 1)), 1.02rem);
       font-weight: 800;
       letter-spacing: 0.05em;
       text-transform: uppercase;
@@ -328,14 +346,14 @@ export function renderKioskPage(
     }
 
     .dinner-title {
-      font-size: clamp(1.7rem, 3vw, 2.45rem);
+      font-size: clamp(1.7rem, calc(3vw * var(--text-scale, 1)), 2.45rem);
       font-weight: 800;
       line-height: 1.26;
       letter-spacing: -0.01em;
     }
 
     .dinner-desc {
-      font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+      font-size: clamp(1.15rem, calc(1.8vw * var(--text-scale, 1)), 1.45rem);
       font-weight: 500;
       line-height: 1.35;
       color: var(--text-muted);
@@ -385,21 +403,21 @@ export function renderKioskPage(
     }
 
     .visit-time {
-      font-size: clamp(1.1rem, 1.7vw, 1.35rem);
+      font-size: clamp(1.1rem, calc(1.7vw * var(--text-scale, 1)), 1.35rem);
       font-weight: 700;
       color: var(--accent);
       margin-bottom: 4px;
     }
 
     .visit-name {
-      font-size: clamp(1.5rem, 2.5vw, 2.1rem);
+      font-size: clamp(1.5rem, calc(2.5vw * var(--text-scale, 1)), 2.1rem);
       font-weight: 800;
       line-height: 1.2;
     }
 
     .visit-note {
       margin-top: 6px;
-      font-size: clamp(1.1rem, 1.7vw, 1.35rem);
+      font-size: clamp(1.1rem, calc(1.7vw * var(--text-scale, 1)), 1.35rem);
       color: var(--text-muted);
       line-height: 1.35;
     }
@@ -414,7 +432,7 @@ export function renderKioskPage(
     }
 
     .message-text {
-      font-size: clamp(1.35rem, 2.3vw, 1.9rem);
+      font-size: clamp(1.35rem, calc(2.3vw * var(--text-scale, 1)), 1.9rem);
       font-weight: 600;
       line-height: 1.42;
     }
@@ -425,7 +443,7 @@ export function renderKioskPage(
       justify-content: flex-end;
       align-items: center;
       gap: 10px;
-      font-size: clamp(1.1rem, 1.8vw, 1.4rem);
+      font-size: clamp(1.1rem, calc(1.8vw * var(--text-scale, 1)), 1.4rem);
       font-weight: 700;
       color: var(--accent);
     }
@@ -441,7 +459,7 @@ export function renderKioskPage(
     }
 
     .empty-text {
-      font-size: clamp(1.2rem, 1.9vw, 1.5rem);
+      font-size: clamp(1.2rem, calc(1.9vw * var(--text-scale, 1)), 1.5rem);
       color: var(--text-muted);
       line-height: 1.45;
     }
@@ -716,6 +734,7 @@ export function renderKioskPage(
       } else {
         document.body.setAttribute('data-theme', vm.isNightMode ? 'night' : 'day');
       }
+      document.documentElement.setAttribute('data-text-size', vm.displayTextSize || 'normal');
     }
 
     function render(vm) {

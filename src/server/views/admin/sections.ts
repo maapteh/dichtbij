@@ -387,6 +387,15 @@ export function renderSettingsView(
           </div>
         </div>
         <div>
+          <label for="setting-text-size">${escapeHtml(ui.settings.displayTextSizeLabel)}</label>
+          <select id="setting-text-size">
+            <option value="small" ${vm.displayTextSize === 'small' ? 'selected' : ''}>${escapeHtml(ui.settings.displayTextSizeSmall)}</option>
+            <option value="normal" ${vm.displayTextSize === 'normal' ? 'selected' : ''}>${escapeHtml(ui.settings.displayTextSizeNormal)}</option>
+            <option value="large" ${vm.displayTextSize === 'large' ? 'selected' : ''}>${escapeHtml(ui.settings.displayTextSizeLarge)}</option>
+            <option value="xlarge" ${vm.displayTextSize === 'xlarge' ? 'selected' : ''}>${escapeHtml(ui.settings.displayTextSizeXlarge)}</option>
+          </select>
+        </div>
+        <div>
           <label for="setting-refresh">${escapeHtml(ui.settings.refreshIntervalLabel)}</label>
           <select id="setting-refresh" onchange="updateRefreshHint(this.value)">
             <option value="0" ${vm.refreshIntervalSec === 0 ? 'selected' : ''}>${escapeHtml(ui.settings.refreshLivePush)}</option>
