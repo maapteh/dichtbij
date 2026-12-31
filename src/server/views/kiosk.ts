@@ -256,15 +256,23 @@ export function renderKioskPage(
     .activity-card {
       padding: 0;
       display: flex;
-      flex-direction: column;
-      gap: 6px;
+      align-items: baseline;
+      gap: 14px;
     }
 
-    .activity-top {
+    .activity-body {
+      flex: 1 1 auto;
+      min-width: 0;
       display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .activity-header {
+      display: flex;
+      align-items: baseline;
       justify-content: space-between;
-      align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
 
     .activity-time {
@@ -272,9 +280,12 @@ export function renderKioskPage(
       font-weight: 700;
       color: var(--accent);
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .activity-badge {
+      align-self: center;
       padding: 4px 12px;
       border-radius: 999px;
       font-size: 0.85rem;
@@ -283,10 +294,11 @@ export function renderKioskPage(
       text-transform: uppercase;
       background: var(--accent);
       color: var(--accent-text);
+      flex-shrink: 0;
     }
 
     .activity-title {
-      font-size: clamp(1.3rem, calc(2.2vw * var(--text-scale, 1)), 1.75rem);
+      font-size: clamp(1.25rem, calc(2.1vw * var(--text-scale, 1)), 1.65rem);
       font-weight: 800;
       line-height: 1.25;
     }
@@ -551,6 +563,11 @@ export function renderKioskPage(
       padding-bottom: clamp(20px, 2.4vw, 28px);
       margin-bottom: clamp(20px, 2.4vw, 28px);
       border-bottom: 1px solid var(--divider);
+    }
+
+    .activity-card.has-divider {
+      padding-bottom: clamp(10px, 1.2vw, 14px);
+      margin-bottom: clamp(10px, 1.2vw, 14px);
     }
 
     /* Full-screen incoming & active video call overlay (opt-in built-in WebRTC) */
@@ -966,12 +983,14 @@ export function renderKioskPage(
             : '';
           return (
             '<div class="activity-card' + (act.isNow ? ' is-now' : '') + divider + '">' +
-              '<div class="activity-top">' +
-                '<div class="activity-time">' + escapeText(act.timeRange) + '</div>' +
-                badge +
+              '<span class="activity-time">' + escapeText(act.timeRange) + '</span>' +
+              '<div class="activity-body">' +
+                '<div class="activity-header">' +
+                  '<span class="activity-title">' + escapeText(act.title) + '</span>' +
+                  badge +
+                '</div>' +
+                loc +
               '</div>' +
-              '<div class="activity-title">' + escapeText(act.title) + '</div>' +
-              loc +
             '</div>'
           );
         }).join('');
@@ -1430,6 +1449,7 @@ export function renderKioskPage(
     }
 
     let lastClockHour = null;
+    let lastClockMinute = null;
 
     function updateLocalClock() {
       try {
@@ -1443,6 +1463,7 @@ export function renderKioskPage(
         const formatted = fmt.format(now);
         document.getElementById('clock').textContent = formatted;
         const currentHour = Number(formatted.slice(0, 2));
+        let shouldRefresh = false;
         if (lastClockHour !== null && currentHour !== lastClockHour) {
           const boundaryHours = [
             0,
@@ -1452,10 +1473,23 @@ export function renderKioskPage(
             Number(currentData.nightEndHour),
           ];
           if (boundaryHours.includes(currentHour)) {
-            void refreshDashboard();
+            shouldRefresh = true;
           }
         }
+        if (
+          !shouldRefresh &&
+          lastClockMinute !== null &&
+          formatted !== lastClockMinute &&
+          Array.isArray(currentData.todayActivities) &&
+          currentData.todayActivities.some((act) => act.endTime && formatted >= act.endTime)
+        ) {
+          shouldRefresh = true;
+        }
         lastClockHour = currentHour;
+        lastClockMinute = formatted;
+        if (shouldRefresh) {
+          void refreshDashboard();
+        }
       } catch {
         // Keep server-rendered clock if timezone unsupported
       }

@@ -137,7 +137,7 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
 
   // --- LEFT COLUMN TOP (50%): EVENING DINNER (borderless; bottom divider only if activities follow) ---
   const dinner = vm.featuredDinner ?? vm.todayMeals[0] ?? null;
-  const visibleActivities = (vm.todayActivities ?? []).slice(0, 2);
+  const visibleActivities = (vm.todayActivities ?? []).slice(0, 3);
   const hasActivities = visibleActivities.length > 0;
   let leftVisualBottom = 128;
 
@@ -264,27 +264,38 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
     let actBaseline = divY + GAP + 13;
 
     // Pre-filter to only activities whose full wrapped text fits cleanly above y=466 (no ellipsis)
-    const actTitleSize = fs(19);
+    const ACT_GAP = 10;
+    const actTimeSize = fs(15);
+    const actTitleSize = fs(18);
     const actTitleLH = Math.round(actTitleSize * 1.22);
     const actLocSize = fs(15);
     const actLocLH = Math.round(actLocSize * 1.26);
-    const preparedActivities = visibleActivities.map((act) => ({
-      act,
-      titleLines: wrapText(act.title, LEFT_W, actTitleSize, 3, true, false),
-      locLines: act.location ? wrapText(act.location, LEFT_W, actLocSize, 3, false, false) : [],
-    }));
+    const timeColW = Math.round(actTimeSize * 7.2);
+    const titleX = LEFT_X + timeColW;
+    const preparedActivities = visibleActivities.map((act) => {
+      const nowText = (vm.labels.nowBadge || 'NU').toUpperCase();
+      const nowW = act.isNow ? Math.max(48, nowText.length * 9 + 18) : 0;
+      const titleW = Math.max(120, LEFT_END - titleX - (act.isNow ? nowW + 8 : 0));
+      const locW = Math.max(120, LEFT_END - titleX);
+      return {
+        act,
+        nowText,
+        nowW,
+        titleLines: wrapText(act.title, titleW, actTitleSize, 3, true, false),
+        locLines: act.location ? wrapText(act.location, locW, actLocSize, 2, false, false) : [],
+      };
+    });
     const activitiesToRender: typeof preparedActivities = [];
     let simBaseline = actBaseline;
     for (const item of preparedActivities) {
-      const titleEnd =
-        simBaseline + actTitleLH + 2 + Math.max(0, item.titleLines.length - 1) * actTitleLH;
+      const titleEnd = simBaseline + Math.max(0, item.titleLines.length - 1) * actTitleLH;
       const neededBottom =
         item.locLines.length > 0
           ? titleEnd + actLocLH + 2 + Math.max(0, item.locLines.length - 1) * actLocLH + 4
           : titleEnd + 5;
       if (neededBottom > 466) break;
       activitiesToRender.push(item);
-      simBaseline = neededBottom + GAP * 2 + 13;
+      simBaseline = neededBottom + ACT_GAP * 2 + 13;
     }
 
     if (activitiesToRender.length > 0) {
@@ -293,15 +304,13 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
       );
     }
 
-    activitiesToRender.forEach(({ act, titleLines, locLines }, idx) => {
+    activitiesToRender.forEach(({ act, nowText, nowW, titleLines, locLines }, idx) => {
       const hasMoreBelow = idx < activitiesToRender.length - 1;
       parts.push(
-        `<text x="${LEFT_X}" y="${actBaseline}" font-family="${font}" font-size="${fs(16)}" font-weight="700" fill="${ink}">${escapeXml(act.timeRange)}</text>`,
+        `<text x="${LEFT_X}" y="${actBaseline}" font-family="${font}" font-size="${actTimeSize}" font-weight="700" fill="${ink}">${escapeXml(act.timeRange)}</text>`,
       );
 
       if (act.isNow) {
-        const nowText = (vm.labels.nowBadge || 'NU').toUpperCase();
-        const nowW = Math.max(48, nowText.length * 9 + 18);
         const nowX = LEFT_END - nowW;
         parts.push(
           `<rect x="${nowX}" y="${actBaseline - 15}" width="${nowW}" height="22" rx="11" fill="${ink}" />`,
@@ -309,11 +318,11 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
         );
       }
 
-      let lastLineY = actBaseline + actTitleLH + 2;
+      let lastLineY = actBaseline;
       titleLines.forEach((line, lineIdx) => {
-        const y = actBaseline + actTitleLH + 2 + lineIdx * actTitleLH;
+        const y = actBaseline + lineIdx * actTitleLH;
         parts.push(
-          `<text x="${LEFT_X}" y="${y}" font-family="${font}" font-size="${actTitleSize}" font-weight="700" fill="${ink}">${escapeXml(line)}</text>`,
+          `<text x="${titleX}" y="${y}" font-family="${font}" font-size="${actTitleSize}" font-weight="700" fill="${ink}">${escapeXml(line)}</text>`,
         );
         lastLineY = y;
       });
@@ -323,18 +332,18 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
         locLines.forEach((line, lineIdx) => {
           const y = lastLineY + actLocLH + 2 + lineIdx * actLocLH;
           parts.push(
-            `<text x="${LEFT_X}" y="${y}" font-family="${font}" font-size="${actLocSize}" font-weight="500" fill="${mutedInk}">${escapeXml(line)}</text>`,
+            `<text x="${titleX}" y="${y}" font-family="${font}" font-size="${actLocSize}" font-weight="500" fill="${mutedInk}">${escapeXml(line)}</text>`,
           );
           itemVisualBottom = y + 4;
         });
       }
 
       if (hasMoreBelow) {
-        const actDivY = itemVisualBottom + GAP;
+        const actDivY = itemVisualBottom + ACT_GAP;
         parts.push(
           `<line x1="${LEFT_X}" y1="${actDivY}" x2="${LEFT_END}" y2="${actDivY}" stroke="${dividerInk}" stroke-width="1" />`,
         );
-        actBaseline = actDivY + GAP + 13;
+        actBaseline = actDivY + ACT_GAP + 13;
       }
       leftVisualBottom = itemVisualBottom;
     });
