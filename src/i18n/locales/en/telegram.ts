@@ -54,6 +54,7 @@ export const enTelegram: TelegramTranslations = {
     'No activities planned yet. Use /activity every wed 10:00-11:00 Singing together',
   activitiesHeader: '🎯 Scheduled activities:',
   menuPhotoReceived: '📸 Photo received! Reading the weekly menu...',
+  menuAiDisabled: '📷 Menu photo OCR is disabled (AI_PROVIDER=none). Add meals manually in /admin.',
   menuNoMealsFound:
     'I could not read any meals from this photo. Try a clearer photo with good lighting.',
   menuSaveBtn: '✅ Save weekly menu',

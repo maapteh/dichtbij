@@ -248,7 +248,12 @@ export function renderOptionsRoot(ui: AdminUiStrings): string {
       </div>`;
 }
 
-export function renderMessagesView(ui: AdminUiStrings): string {
+export function renderMessagesView(ui: AdminUiStrings, aiEnabled = true): string {
+  const actionsHtml = aiEnabled
+    ? `<button type="button" class="secondary" onclick="previewSimplify()">${escapeHtml(ui.messages.previewAi)}</button>
+          <button type="button" class="secondary" onclick="publishMessage(false)">${escapeHtml(ui.messages.showExact)}</button>
+          <button type="button" onclick="publishMessage(true)">${escapeHtml(ui.messages.simplifyShow)}</button>`
+    : `<button type="button" onclick="publishMessage(false)">${escapeHtml(ui.messages.showExact)}</button>`;
   return `<div id="view-messages" class="hidden">
         <div class="detail-bar">
           <button type="button" class="secondary back-btn" onclick="openOption(null)">← ${escapeHtml(ui.nav.backToAll)}</button>
@@ -260,9 +265,7 @@ export function renderMessagesView(ui: AdminUiStrings): string {
         <textarea id="msg-raw" placeholder="${escapeHtml(ui.messages.placeholder)}"></textarea>
         <div id="msg-status" class="status-msg" role="status"></div>
         <div class="actions">
-          <button type="button" class="secondary" onclick="previewSimplify()">${escapeHtml(ui.messages.previewAi)}</button>
-          <button type="button" class="secondary" onclick="publishMessage(false)">${escapeHtml(ui.messages.showExact)}</button>
-          <button type="button" onclick="publishMessage(true)">${escapeHtml(ui.messages.simplifyShow)}</button>
+          ${actionsHtml}
         </div>
         <div id="simplify-preview" class="preview-box" aria-live="polite"></div>
         <div id="active-messages" class="item-list"></div>
@@ -356,14 +359,13 @@ export function renderActivitiesView(vm: DashboardViewModel, ui: AdminUiStrings)
       </div>`;
 }
 
-export function renderMenuView(vm: DashboardViewModel, ui: AdminUiStrings): string {
-  return `<div id="view-menu" class="hidden">
-        <div class="detail-bar">
-          <button type="button" class="secondary back-btn" onclick="openOption(null)">← ${escapeHtml(ui.nav.backToAll)}</button>
-          <h2 class="detail-title">${escapeHtml(ui.nav.menuTitle)}</h2>
-        </div>
-
-        <h3 class="sub-heading">${escapeHtml(ui.meals.scanPhotoTitle)}</h3>
+export function renderMenuView(
+  vm: DashboardViewModel,
+  ui: AdminUiStrings,
+  aiEnabled = true,
+): string {
+  const ocrSection = aiEnabled
+    ? `<h3 class="sub-heading">${escapeHtml(ui.meals.scanPhotoTitle)}</h3>
         <p class="muted">${escapeHtml(ui.meals.scanPhotoDesc)}</p>
         <label for="menu-file">${escapeHtml(ui.meals.menuPhotoLabel)}</label>
         <input id="menu-file" type="file" accept="image/*" onchange="onMenuFileChange()" />
@@ -372,7 +374,15 @@ export function renderMenuView(vm: DashboardViewModel, ui: AdminUiStrings): stri
         </div>
         <div id="menu-ocr-result" class="preview-box" aria-live="polite"></div>
 
-        <hr class="sub-divider" />
+        <hr class="sub-divider" />`
+    : '';
+  return `<div id="view-menu" class="hidden">
+        <div class="detail-bar">
+          <button type="button" class="secondary back-btn" onclick="openOption(null)">← ${escapeHtml(ui.nav.backToAll)}</button>
+          <h2 class="detail-title">${escapeHtml(ui.nav.menuTitle)}</h2>
+        </div>
+
+        ${ocrSection}
 
         <h3 class="sub-heading">${escapeHtml(ui.meals.manualMealTitle)}</h3>
         <div class="row">

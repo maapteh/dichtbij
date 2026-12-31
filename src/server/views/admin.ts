@@ -69,10 +69,10 @@ export function renderAdminPage(
 
     <section id="actions-panel" class="card" tabindex="-1">
       ${renderOptionsRoot(ui)}
-      ${renderMessagesView(ui)}
+      ${renderMessagesView(ui, meta.aiProvider !== 'none')}
       ${renderVisitsView(vm, ui)}
       ${renderActivitiesView(vm, ui)}
-      ${renderMenuView(vm, ui)}
+      ${renderMenuView(vm, ui, meta.aiProvider !== 'none')}
       ${renderSettingsView(vm, ui, adminSkin)}
       ${renderCallView(vm, ui)}
       ${renderRemindersView(vm, ui)}

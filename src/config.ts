@@ -2,7 +2,7 @@ import 'dotenv/config';
 import path from 'node:path';
 
 export type SupportedLanguage = 'nl' | 'en';
-export type AIProviderType = 'mock' | 'gemini' | 'openai' | 'ollama';
+export type AIProviderType = 'none' | 'mock' | 'gemini' | 'openai' | 'ollama';
 
 export interface AppConfig {
   port: number;
@@ -41,7 +41,12 @@ function parseLanguage(value: string | undefined): SupportedLanguage {
 
 function parseAIProvider(value: string | undefined): AIProviderType {
   const normalized = (value ?? 'mock').trim().toLowerCase();
-  if (normalized === 'gemini' || normalized === 'openai' || normalized === 'ollama') {
+  if (
+    normalized === 'none' ||
+    normalized === 'gemini' ||
+    normalized === 'openai' ||
+    normalized === 'ollama'
+  ) {
     return normalized;
   }
   return 'mock';

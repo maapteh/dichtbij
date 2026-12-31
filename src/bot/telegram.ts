@@ -463,6 +463,10 @@ export function createTelegramBot(deps: {
   async function handleMenuPhoto(ctx: Context, photos: PhotoSize[]) {
     const lang = resolveActiveLanguage(db, config);
     const tg = getTelegramTranslations(lang);
+    if (ai.name === 'none') {
+      await ctx.reply(tg.menuAiDisabled);
+      return;
+    }
     const largest = photos[photos.length - 1];
     if (!largest) return;
 

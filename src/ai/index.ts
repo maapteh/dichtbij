@@ -1,6 +1,7 @@
 import type { AppConfig } from '../config.js';
 import { GeminiAIProvider } from './providers/gemini.js';
 import { MockAIProvider } from './providers/mock.js';
+import { NoneAIProvider } from './providers/none.js';
 import { OllamaAIProvider } from './providers/ollama.js';
 import { OpenAIAIProvider } from './providers/openai.js';
 import type { AIProvider, SimplifyMessageInput, SimplifyMessageResult } from './types.js';
@@ -50,6 +51,9 @@ export async function simplifyMessageResilient(
 
 export function createAIProvider(config: AppConfig): AIProvider {
   switch (config.ai.provider) {
+    case 'none':
+      return new NoneAIProvider();
+
     case 'gemini':
       if (!config.ai.geminiApiKey) {
         console.warn(

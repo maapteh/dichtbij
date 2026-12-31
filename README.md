@@ -37,7 +37,7 @@ Control everything from **both** your **private family Telegram group** and/or t
 - **Dementia-Friendly AI (Provider-Agnostic)**:
   - **AI Message Simplifier**: Family writes normally → AI gently rewrites into 1–2 short, calm sentences (resolving relative dates like *"tomorrow"* into actual weekdays, removing stressful filler or memory-testing questions) with one-tap approval.
   - **Weekly Menu Photo OCR**: Snap a photo of a weekly menu → Vision AI extracts each day's evening dinner + dessert → confirm once → the screen updates automatically every evening.
-  - Works with **Google Gemini** (`gemini-3.5-flash-lite`), **OpenAI**, **local Ollama** (100% private), or built-in **mock mode** (zero API keys needed to test).
+  - **Privacy-first AI choice**: Recommended with **local Ollama** (`AI_PROVIDER=ollama`) so family notes and menu photos never leave your home network — or use **`AI_PROVIDER=none`** (100% manual, hides menu photo OCR and AI simplify), **Google Gemini** (`gemini-3.5-flash-lite`), **OpenAI**, or **mock mode** for local testing.
 - **Optional Beta Features** (all off by default — opt in under `/admin`):
   - **Private 1-to-1 Video Calling (Beta)** (`/admin → Video calling`): Built-in WebRTC on your own server (no third-party video servers, no accounts, no login).
     - **Sender (family)**: Enable under `/admin → Video calling`, then send `/call` in Telegram or click **Start video call** in `/admin` and open the private `/call/<id>` link on your phone/laptop. Automatically blocked during configured night hours, with a 60-second unanswered ring timeout.
@@ -103,10 +103,11 @@ Open:
 
 ### 2. Choose an AI Provider (in `.env`)
 
-- `AI_PROVIDER=gemini` + `GEMINI_API_KEY=...` (recommended: strong vision OCR + generous free tier)
-- `AI_PROVIDER=openai` + `OPENAI_API_KEY=...`
-- `AI_PROVIDER=ollama` + local `llama3.2` / `llama3.2-vision` (no cloud data leaves home)
-- `AI_PROVIDER=mock` (free offline test mode)
+- `AI_PROVIDER=ollama` + local `gemma3:4b` or `llama3.2` / `llama3.2-vision` (**recommended for full privacy**: 100% local, zero family notes or menu photos ever leave your home network)
+- `AI_PROVIDER=none` (**100% manual / zero AI**: hides Menu Photo OCR and AI Simplify in `/admin` and Telegram — zero API keys, zero model footprint)
+- `AI_PROVIDER=gemini` + `GEMINI_API_KEY=...` (easy cloud option: strong vision OCR + generous free tier)
+- `AI_PROVIDER=openai` + `OPENAI_API_KEY=...` (cloud option)
+- `AI_PROVIDER=mock` (local demo/test mode with sample OCR meals)
 
 ### Telegram Commands
 

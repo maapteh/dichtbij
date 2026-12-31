@@ -55,6 +55,8 @@ export const nlTelegram: TelegramTranslations = {
     'Er zijn nog geen activiteiten gepland. Gebruik /activity elke wo 10:00-11:00 Samen zingen',
   activitiesHeader: '🎯 Geplande activiteiten:',
   menuPhotoReceived: '📸 Foto ontvangen! Ik lees het weekmenu uit...',
+  menuAiDisabled:
+    '📷 Menufoto scannen staat uit (AI_PROVIDER=none). Voeg maaltijden handmatig toe via /admin.',
   menuNoMealsFound:
     'Ik kon helaas geen maaltijden uit deze foto lezen. Probeer een scherpere foto met goed licht.',
   menuSaveBtn: '✅ Menu opslaan',

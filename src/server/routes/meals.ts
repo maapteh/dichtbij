@@ -103,6 +103,10 @@ export function createMealsRouter(ctx: ApiRouteContext): Router {
     requireAdmin,
     express.json({ limit: '15mb' }),
     async (req, res) => {
+      if (ai.name === 'none') {
+        res.status(403).json({ error: 'Menu photo OCR is disabled when AI_PROVIDER=none.' });
+        return;
+      }
       const parsed = extractMenuSchema.safeParse(req.body);
       if (!parsed.success) {
         res.status(400).json({ error: z.flattenError(parsed.error) });

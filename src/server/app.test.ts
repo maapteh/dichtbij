@@ -6,6 +6,7 @@ import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { createAIProvider } from '../ai/index.js';
 import { MockAIProvider } from '../ai/providers/mock.js';
 import { loadConfig } from '../config.js';
 import { DichtbijDatabase } from '../db/database.js';
@@ -1502,6 +1503,49 @@ test('Opt-in Beta Night Reassurance replaces meal slot on E-Ink & dashboard only
     const daySvg = renderEinkSvg(dayVm);
     assert.ok(daySvg.includes('Stamppot boerenkool'));
     assert.ok(!daySvg.includes('Je kunt nu lekker slapen'));
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    db.close();
+  }
+});
+
+test('AI_PROVIDER=none hides menu photo OCR and AI simplify buttons in /admin and blocks extract-menu API', async () => {
+  const db = new DichtbijDatabase(':memory:');
+  const config = loadConfig({
+    AI_PROVIDER: 'none',
+    DISPLAY_LANGUAGE: 'nl',
+    RECIPIENT_NAME: 'Moeder',
+    TIMEZONE: 'Europe/Amsterdam',
+    SEED_DEMO_DATA: 'false',
+  });
+  const ai = createAIProvider(config);
+  assert.equal(ai.name, 'none');
+
+  const app = createServerApp({
+    db,
+    config,
+    ai,
+    telegramEnabled: false,
+  });
+
+  const server = app.listen(0);
+  const { port } = server.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}`;
+
+  try {
+    const adminHtml = await (await fetch(`${base}/admin`)).text();
+    assert.ok(!adminHtml.includes('id="menu-file"'));
+    assert.ok(!adminHtml.includes('onclick="previewSimplify()"'));
+    assert.ok(!adminHtml.includes('onclick="publishMessage(true)"'));
+    assert.ok(adminHtml.includes('onclick="publishMessage(false)"'));
+    assert.ok(adminHtml.includes('id="meal-title"'));
+
+    const ocrRes = await fetch(`${base}/api/meals/extract-menu`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imageBase64: 'aGVsbG8td29ybGQ=' }),
+    });
+    assert.equal(ocrRes.status, 403);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     db.close();

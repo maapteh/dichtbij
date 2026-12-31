@@ -330,6 +330,7 @@ export interface TelegramTranslations {
   activitiesEmpty: string;
   activitiesHeader: string;
   menuPhotoReceived: string;
+  menuAiDisabled: string;
   menuNoMealsFound: string;
   menuSaveBtn: string;
   cancelBtn: string;
