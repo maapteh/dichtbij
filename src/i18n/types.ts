@@ -47,6 +47,11 @@ export interface DisplayTranslations {
     offlineBanner: string;
     updatedAt: string;
   };
+  nightCard: {
+    badge: string;
+    defaultTitle: string;
+    defaultDescription: string;
+  };
   weekdays: string[];
   months: string[];
   relative: {
@@ -161,6 +166,20 @@ export interface AdminUiStrings {
     empty: string;
     validation: string;
     completedToday: string;
+  };
+  nightCard: {
+    navTitle: string;
+    navDesc: string;
+    description: string;
+    enabledLabel: string;
+    off: string;
+    on: string;
+    titleLabel: string;
+    titlePlaceholder: string;
+    descLabel: string;
+    descPlaceholder: string;
+    saveBtn: string;
+    saved: string;
   };
   meals: {
     scanPhotoTitle: string;

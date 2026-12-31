@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { resolveAvatarDir, resolvePersonByName } from '../bot/avatars.js';
 import type { AppConfig, SupportedLanguage } from '../config.js';
 import type {
@@ -22,6 +23,18 @@ import {
 } from '../i18n/index.js';
 
 export const DINNER_HIDE_AFTER_MINUTES = 20;
+
+export const APP_VERSION: string = (() => {
+  try {
+    const raw = fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8');
+    const parsed = JSON.parse(raw) as { version?: unknown };
+    return typeof parsed.version === 'string' && parsed.version.trim()
+      ? parsed.version.trim()
+      : '0';
+  } catch {
+    return '0';
+  }
+})();
 
 export interface DashboardMeal extends MealRecord {
   mealTypeLabel: string;
@@ -77,7 +90,14 @@ export interface VideoCallSettings {
   captionLanguage: CallCaptionLanguage;
 }
 
+export interface NightCardSettings {
+  enabled: boolean;
+  title: string;
+  description: string;
+}
+
 export interface DashboardViewModel {
+  appVersion: string;
   generatedAt: string;
   language: SupportedLanguage;
   timezone: string;
@@ -99,6 +119,7 @@ export interface DashboardViewModel {
   defaultDinnerTime: string;
   videoCall: VideoCallSettings;
   remindersMode: RemindersMode;
+  nightCard: NightCardSettings;
   activeCall: ActiveCallRecord | null;
   featuredDinner: DashboardMeal | null;
   todayMeals: DashboardMeal[];
@@ -122,6 +143,7 @@ export interface DashboardViewModel {
     messagesEmpty: string;
     offlineBanner: string;
     updatedAt: string;
+    nightCardBadge: string;
     call: {
       answer: string;
       decline: string;
@@ -239,6 +261,20 @@ export function resolveRemindersMode(db: DichtbijDatabase): RemindersMode {
   return isRemindersMode(raw) ? raw : 'off';
 }
 
+export function resolveNightCardSettings(
+  db: DichtbijDatabase,
+  language: SupportedLanguage,
+): NightCardSettings {
+  const defaults = getTranslations(language).nightCard;
+  const savedTitle = db.getSetting('nightCardTitle');
+  const savedDesc = db.getSetting('nightCardDescription');
+  return {
+    enabled: db.getSetting('nightCardEnabled') === 'true',
+    title: savedTitle !== null && savedTitle.trim() ? savedTitle.trim() : defaults.defaultTitle,
+    description: savedDesc !== null ? savedDesc.trim() : defaults.defaultDescription,
+  };
+}
+
 export function buildDashboardViewModel(
   db: DichtbijDatabase,
   config: AppConfig,
@@ -257,6 +293,7 @@ export function buildDashboardViewModel(
   const defaultDinnerTime = resolveDefaultDinnerTime(db);
   const videoCall = resolveVideoCallSettings(db);
   const remindersMode = resolveRemindersMode(db);
+  const nightCard = resolveNightCardSettings(db, language);
   const activeCall = videoCall.enabled ? db.getActiveCall(now.getTime()) : null;
   const t = getTranslations(language);
   const callT = getCallTranslations(language);
@@ -394,6 +431,7 @@ export function buildDashboardViewModel(
   });
 
   return {
+    appVersion: APP_VERSION,
     generatedAt: now.toISOString(),
     language,
     timezone: config.timezone,
@@ -415,6 +453,7 @@ export function buildDashboardViewModel(
     defaultDinnerTime,
     videoCall,
     remindersMode,
+    nightCard,
     activeCall,
     featuredDinner,
     todayMeals,
@@ -438,6 +477,7 @@ export function buildDashboardViewModel(
       messagesEmpty: t.messages.empty,
       offlineBanner: t.status.offlineBanner,
       updatedAt: t.status.updatedAt,
+      nightCardBadge: t.nightCard.badge,
       call: {
         answer: callT.kiosk.answer,
         decline: callT.kiosk.decline,

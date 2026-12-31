@@ -9,6 +9,7 @@ import {
   renderCallView,
   renderMenuView,
   renderMessagesView,
+  renderNightCardView,
   renderOptionsRoot,
   renderPreviewColumn,
   renderRemindersView,
@@ -75,6 +76,7 @@ export function renderAdminPage(
       ${renderSettingsView(vm, ui, adminSkin)}
       ${renderCallView(vm, ui)}
       ${renderRemindersView(vm, ui)}
+      ${renderNightCardView(vm, ui)}
     </section>
   </main>
 

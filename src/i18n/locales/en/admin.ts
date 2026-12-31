@@ -108,6 +108,21 @@ export function enAdmin(recipientName: string): AdminUiStrings {
       validation: 'Pick a single date or select at least one weekday.',
       completedToday: 'Checked off today',
     },
+    nightCard: {
+      navTitle: 'Night reassurance',
+      navDesc: 'Calm nighttime message in place of dinner during night hours',
+      description:
+        'Experimental feature — disabled by default. Replaces the meal card with a calm, reassuring message during configured night hours, and switches back to meals automatically in the morning.',
+      enabledLabel: 'Show night reassurance',
+      off: 'Off (default — keep showing meal)',
+      on: 'On during night hours',
+      titleLabel: 'Calm message',
+      titlePlaceholder: 'You can sleep peacefully now',
+      descLabel: 'Short description (optional)',
+      descPlaceholder: 'It is nighttime. You are safe at home.',
+      saveBtn: 'Save night message',
+      saved: 'Night message saved!',
+    },
     meals: {
       scanPhotoTitle: 'Scan Weekly Menu Photo (OCR)',
       scanPhotoDesc: "Upload a photo of a weekly menu to extract each day's evening dinner.",

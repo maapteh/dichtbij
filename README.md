@@ -38,12 +38,14 @@ Control everything from **both** your **private family Telegram group** and/or t
   - **AI Message Simplifier**: Family writes normally → AI gently rewrites into 1–2 short, calm sentences (resolving relative dates like *"tomorrow"* into actual weekdays, removing stressful filler or memory-testing questions) with one-tap approval.
   - **Weekly Menu Photo OCR**: Snap a photo of a weekly menu → Vision AI extracts each day's evening dinner + dessert → confirm once → the screen updates automatically every evening.
   - Works with **Google Gemini** (`gemini-3.5-flash-lite`), **OpenAI**, **local Ollama** (100% private), or built-in **mock mode** (zero API keys needed to test).
-- **Optional Beta Features** (off by default — under `/admin → Video calling`):
-  - **Private 1-to-1 Video Calling (Beta)**: Built-in WebRTC on your own server (no third-party video servers, no accounts, no login).
-    - **Sender (family)**: Enable under `/admin → Video calling`, then send `/call` in Telegram or click **Start video call** in `/admin` and open the private `/call/<id>` link on your phone/laptop.
-    - **Receiver (tablet)**: Sees the caller's photo & display name with a pulsating ring and gentle chime, with **Decline** (left) and **Answer** (right) — never auto-answered for privacy — then full-screen video with one **Hang up** button.
+- **Optional Beta Features** (all off by default — opt in under `/admin`):
+  - **Private 1-to-1 Video Calling (Beta)** (`/admin → Video calling`): Built-in WebRTC on your own server (no third-party video servers, no accounts, no login).
+    - **Sender (family)**: Enable under `/admin → Video calling`, then send `/call` in Telegram or click **Start video call** in `/admin` and open the private `/call/<id>` link on your phone/laptop. Automatically blocked during configured night hours, with a 60-second unanswered ring timeout.
+    - **Receiver (tablet)**: Sees the caller's photo & display name with a pulsating ring and gentle chime, with **Decline** (left) and **Answer** (right) — never auto-answered, and the tablet's own camera starts **physically off by default** (**My video on / off** + **Hang up**).
     - **100% On-Device Live Captions (optional, off by default)**: Pick a single caption language (`nl` or `en`) under `/admin → Video calling` to run [TinyASR](https://github.com/dkaraush/tinyasr) multi-threaded WebAssembly directly in the caller's browser. Zero audio ever leaves the caller's device — only plain caption text travels over the encrypted WebRTC DataChannel to high-contrast WCAG AAA subtitles on the tablet. All WASM/model files are commit-pinned, exact-size & SHA-256 verified, and lazily cached in `./data/asr/` (update check: `npm run check:tinyasr`).
     - See the dedicated [**Video Calling & On-Device Captions guide**](https://maapteh.github.io/dichtbij/video-calling.html) and [docs/HARDWARE_GUIDE.md](docs/HARDWARE_GUIDE.md#beta-video-calling--kiosk-ring-sound) for the full walkthrough and kiosk ring-sound configuration.
+  - **Daily Reminders (Beta)** (`/admin → Reminders`): Gentle one-off or weekly repeating reminders shown in the left column on both Tablet and E-Ink. Choose **Read-only** or **Checkable on tablet** (tapping crosses the item out with a strikethrough for the rest of the day; repeating items automatically reset each morning, and past one-off items are automatically removed).
+  - **Night Reassurance (Beta)** (`/admin → Night reassurance`): During configured night hours (`nightStartHour`–`nightEndHour`), replaces the top-left meal slot on both Tablet and E-Ink with a calm crescent moon and a custom reassuring message (e.g. *"You can sleep peacefully now — It is nighttime. You are safe at home."*), switching back to meals automatically in the morning.
 
 ---
 

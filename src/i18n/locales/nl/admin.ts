@@ -108,6 +108,21 @@ export function nlAdmin(recipientName: string): AdminUiStrings {
       validation: 'Kies een enkele datum of vink minstens één weekdag aan.',
       completedToday: 'Vandaag afgevinkt',
     },
+    nightCard: {
+      navTitle: 'Nachtrustbericht',
+      navDesc: 'Rustgevend bericht ’s nachts op de plek van het avondeten',
+      description:
+        'Experimentele functie — staat standaard uit. Toont tijdens de ingestelde nachturen een kalm, geruststellend bericht op de plek van de maaltijd (en schakelt ’s ochtends automatisch terug).',
+      enabledLabel: 'Nachtrustbericht tonen',
+      off: 'Uit (standaard — maaltijd blijft zichtbaar)',
+      on: 'Aan tijdens de nachturen',
+      titleLabel: 'Rustgevende zin',
+      titlePlaceholder: 'Je kunt nu lekker slapen',
+      descLabel: 'Korte toelichting (optioneel)',
+      descPlaceholder: 'Het is nacht. Je bent veilig thuis.',
+      saveBtn: 'Nachtrustbericht opslaan',
+      saved: 'Nachtrustbericht opgeslagen!',
+    },
     meals: {
       scanPhotoTitle: 'Weekmenu foto scannen (OCR)',
       scanPhotoDesc: 'Upload een foto van een weekmenu om per dag het avondeten uit te lezen.',

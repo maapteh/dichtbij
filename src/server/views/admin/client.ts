@@ -17,7 +17,7 @@ export function renderAdminClientScript(
     const NIGHT_KEY = 'dichtbij_admin_night_preview_v1';
     const TAB_KEY = 'dichtbij_admin_preview_tab_v1';
     const SENDER_KEY = 'dichtbij_admin_last_sender_v1';
-    const OPTION_VIEWS = ['visits', 'activities', 'reminders', 'menu', 'messages', 'call', 'settings'];
+    const OPTION_VIEWS = ['visits', 'activities', 'reminders', 'menu', 'messages', 'call', 'nightcard', 'settings'];
 
     let lastExtractedMeals = [];
     let cachedActivities = [];
@@ -912,6 +912,52 @@ export function renderAdminClientScript(
       }
       if (editor) editor.classList.toggle('hidden', mode === 'off');
       setStatus('reminder-status', '', false);
+      reloadPreviews();
+    }
+
+    async function saveNightCardEnabled(enabled) {
+      const editor = document.getElementById('night-card-editor');
+      const select = document.getElementById('setting-night-card-enabled');
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: apiHeaders(),
+        body: JSON.stringify({ nightCardEnabled: enabled }),
+      });
+      if (!res.ok) {
+        if (select) select.value = enabled ? 'false' : 'true';
+        setStatus('night-card-status', await extractErrorText(res), true);
+        return;
+      }
+      if (editor) editor.classList.toggle('hidden', !enabled);
+      setStatus('night-card-status', '', false);
+      reloadPreviews();
+    }
+
+    async function saveNightCard() {
+      const title = document.getElementById('night-card-title').value.trim();
+      const description = document.getElementById('night-card-desc').value.trim();
+      if (
+        !validateRequiredFields('night-card-status', [
+          { id: 'night-card-title', label: UI.nightCard.titleLabel },
+        ])
+      ) {
+        return;
+      }
+      setStatus('night-card-status', '', false);
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: apiHeaders(),
+        body: JSON.stringify({
+          nightCardEnabled: true,
+          nightCardTitle: title,
+          nightCardDescription: description,
+        }),
+      });
+      if (!res.ok) {
+        setStatus('night-card-status', await extractErrorText(res), true);
+        return;
+      }
+      setStatus('night-card-status', UI.nightCard.saved, false);
       reloadPreviews();
     }
 

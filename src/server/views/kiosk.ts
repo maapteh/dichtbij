@@ -827,8 +827,10 @@ export function renderKioskPage(
 
   <script>
     const INITIAL_DATA = ${initialJson};
+    const APP_VERSION = INITIAL_DATA.appVersion || '';
     const THEME_OVERRIDE = ${JSON.stringify(themeOverride)};
     const STORAGE_KEY = 'dichtbij_dashboard_last_good_v1';
+    const RELOAD_KEY = 'dichtbij_reload_version_v1';
     const PAGE_PARAMS = new URLSearchParams(window.location.search);
     const DISPLAY_KEY = PAGE_PARAMS.get('k') || PAGE_PARAMS.get('key') || '';
 
@@ -865,7 +867,23 @@ export function renderKioskPage(
       document.documentElement.setAttribute('data-text-size', vm.displayTextSize || 'normal');
     }
 
+    function maybeReloadForAppUpdate(vm) {
+      if (!APP_VERSION || !vm || !vm.appVersion || vm.appVersion === APP_VERSION) return false;
+      if (currentCallId !== null) return false;
+      try {
+        const last = sessionStorage.getItem(RELOAD_KEY) || '';
+        const [lastVer, lastTs] = last.split('|');
+        if (lastVer === vm.appVersion && Date.now() - Number(lastTs || 0) < 30000) {
+          return false;
+        }
+        sessionStorage.setItem(RELOAD_KEY, vm.appVersion + '|' + Date.now());
+      } catch {}
+      window.location.reload();
+      return true;
+    }
+
     function render(vm) {
+      if (maybeReloadForAppUpdate(vm)) return;
       currentData = vm;
       applyTheme(vm);
 
@@ -888,9 +906,26 @@ export function renderKioskPage(
       const hasMessages = Boolean(vm.messages && vm.messages.length > 0);
 
       const mealList = document.getElementById('meal-list');
+      const showNightCard = Boolean(vm.isNightMode && vm.nightCard && vm.nightCard.enabled);
       const dinner = vm.featuredDinner || (vm.todayMeals && vm.todayMeals[0]) || null;
       const dinnerDivider = hasActivities || hasReminders ? ' has-divider' : '';
-      if (!dinner) {
+      if (showNightCard) {
+        const moonIcon =
+          '<svg class="dinner-icon" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            '<path d="M23 15.5A9.5 9.5 0 1 1 12.5 5 7.5 7.5 0 0 0 23 15.5z" />' +
+          '</svg>';
+        const desc = vm.nightCard.description
+          ? '<div class="dinner-desc">' + escapeText(vm.nightCard.description) + '</div>'
+          : '';
+        mealList.innerHTML =
+          '<div class="dinner-card is-upcoming' + dinnerDivider + '">' +
+            '<div class="dinner-header">' +
+              '<div class="dinner-when">' + moonIcon + '<span>' + escapeText(vm.labels.nightCardBadge || vm.partOfDayLabel) + '</span></div>' +
+            '</div>' +
+            '<div class="dinner-title">' + escapeText(vm.nightCard.title) + '</div>' +
+            desc +
+          '</div>';
+      } else if (!dinner) {
         mealList.innerHTML = '<div class="dinner-card' + dinnerDivider + '"><p class="empty-text">' + escapeText(vm.labels.mealsEmpty) + '</p></div>';
       } else {
         const cardClass = (dinner.isToday ? 'dinner-card is-today' : 'dinner-card is-upcoming') + dinnerDivider;
@@ -1334,6 +1369,7 @@ export function renderKioskPage(
       document.getElementById('call-overlay').classList.remove('visible');
       document.getElementById('call-active-wrap').classList.remove('visible');
       document.getElementById('call-ring-card').style.display = 'flex';
+      if (currentData) maybeReloadForAppUpdate(currentData);
     }
 
     function syncCallOverlay(vm) {
@@ -1393,6 +1429,8 @@ export function renderKioskPage(
       } catch {}
     }
 
+    let lastClockHour = null;
+
     function updateLocalClock() {
       try {
         const now = new Date();
@@ -1402,7 +1440,22 @@ export function renderKioskPage(
           minute: '2-digit',
           hour12: false,
         });
-        document.getElementById('clock').textContent = fmt.format(now);
+        const formatted = fmt.format(now);
+        document.getElementById('clock').textContent = formatted;
+        const currentHour = Number(formatted.slice(0, 2));
+        if (lastClockHour !== null && currentHour !== lastClockHour) {
+          const boundaryHours = [
+            0,
+            12,
+            18,
+            Number(currentData.nightStartHour),
+            Number(currentData.nightEndHour),
+          ];
+          if (boundaryHours.includes(currentHour)) {
+            void refreshDashboard();
+          }
+        }
+        lastClockHour = currentHour;
       } catch {
         // Keep server-rendered clock if timezone unsupported
       }

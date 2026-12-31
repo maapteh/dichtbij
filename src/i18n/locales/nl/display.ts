@@ -49,6 +49,11 @@ export const nlDisplay: DisplayTranslations = {
     offlineBanner: 'Even geen internet — de gegevens van vandaag blijven zichtbaar.',
     updatedAt: 'Bijgewerkt om',
   },
+  nightCard: {
+    badge: 'Nachtrust',
+    defaultTitle: 'Je kunt nu lekker slapen',
+    defaultDescription: 'Het is nacht. Je bent veilig thuis.',
+  },
   weekdays: ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'],
   months: [
     'januari',

@@ -15,6 +15,7 @@ import {
   resolveDefaultDinnerTime,
   resolveDisplayTextSize,
   resolveDisplayTheme,
+  resolveNightCardSettings,
   resolveNightHours,
   resolveRecipientName,
   resolveRefreshIntervalSec,
@@ -64,6 +65,9 @@ const settingsSchema = z.object({
   videoCallEnabled: z.boolean().optional(),
   callCaptionLanguage: z.enum(CALL_CAPTION_LANGUAGES).optional(),
   remindersMode: z.enum(REMINDERS_MODES).optional(),
+  nightCardEnabled: z.boolean().optional(),
+  nightCardTitle: z.string().trim().min(1).max(120).optional(),
+  nightCardDescription: z.string().trim().max(200).optional(),
   telegramAliases: z.array(telegramAliasEntrySchema).max(100).optional(),
   telegramUserAliases: z
     .record(z.string().trim().min(1).max(80), z.string().trim().min(1).max(80))
@@ -90,10 +94,12 @@ export function createSettingsRouter(ctx: ApiRouteContext): Router {
       }
     }
     const { nightStartHour, nightEndHour } = resolveNightHours(db, config);
+    const activeLang = resolveActiveLanguage(db, config);
     const videoCall = resolveVideoCallSettings(db);
+    const nightCard = resolveNightCardSettings(db, activeLang);
     return {
       recipientName: resolveRecipientName(db, config),
-      language: resolveActiveLanguage(db, config),
+      language: activeLang,
       adminSkin: (() => {
         const s = db.getSetting('adminSkin');
         return s === 'warm' || s === 'calm' ? s : 'default';
@@ -107,6 +113,9 @@ export function createSettingsRouter(ctx: ApiRouteContext): Router {
       videoCallEnabled: videoCall.enabled,
       callCaptionLanguage: videoCall.captionLanguage,
       remindersMode: resolveRemindersMode(db),
+      nightCardEnabled: nightCard.enabled,
+      nightCardTitle: nightCard.title,
+      nightCardDescription: nightCard.description,
       telegramAliases,
       telegramUserAliases,
       aliasAvatars,
@@ -162,6 +171,15 @@ export function createSettingsRouter(ctx: ApiRouteContext): Router {
     }
     if (parsed.data.remindersMode !== undefined) {
       db.setSetting('remindersMode', parsed.data.remindersMode);
+    }
+    if (parsed.data.nightCardEnabled !== undefined) {
+      db.setSetting('nightCardEnabled', parsed.data.nightCardEnabled ? 'true' : 'false');
+    }
+    if (parsed.data.nightCardTitle !== undefined) {
+      db.setSetting('nightCardTitle', parsed.data.nightCardTitle);
+    }
+    if (parsed.data.nightCardDescription !== undefined) {
+      db.setSetting('nightCardDescription', parsed.data.nightCardDescription);
     }
     if (parsed.data.telegramAliases !== undefined) {
       const previous = db.getTelegramAliases();

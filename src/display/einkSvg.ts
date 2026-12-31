@@ -141,7 +141,49 @@ export function renderEinkSvg(vm: DashboardViewModel, options: EinkRenderOptions
   const hasActivities = visibleActivities.length > 0;
   let leftVisualBottom = 128;
 
-  if (!dinner) {
+  const showNightCard = Boolean(vm.isNightMode && vm.nightCard?.enabled);
+  if (showNightCard) {
+    // Calm crescent moon icon + night reassurance message in place of meal during night hours
+    const iconX = LEFT_X;
+    const iconY = 128;
+    parts.push(
+      `<g fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">`,
+      `<path d="M ${iconX + 20} ${iconY + 13} A 9 9 0 1 1 ${iconX + 11} ${iconY + 4} A 7 7 0 0 0 ${iconX + 20} ${iconY + 13} Z" />`,
+      `</g>`,
+      `<text x="${LEFT_X + 32}" y="146" font-family="${font}" font-size="16" font-weight="700" fill="${ink}">${escapeXml(vm.labels.nightCardBadge || vm.partOfDayLabel)}</text>`,
+    );
+
+    const baseTitleSize = fs(24);
+    const titleLines = wrapText(vm.nightCard.title, LEFT_W, baseTitleSize, 3, true, false);
+    const descSize = fs(17);
+    const descLines = vm.nightCard.description
+      ? wrapText(vm.nightCard.description, LEFT_W, descSize, 3, false, false)
+      : [];
+    const titleFontSize = titleLines.length >= 3 ? fs(22) : baseTitleSize;
+    const titleLineHeight = Math.round(titleFontSize * 1.32);
+
+    let lastBaseline = 186;
+    let textY = 186;
+    for (const line of titleLines) {
+      parts.push(
+        `<text x="${LEFT_X}" y="${textY}" font-family="${font}" font-size="${titleFontSize}" font-weight="700" fill="${ink}">${escapeXml(line)}</text>`,
+      );
+      lastBaseline = textY;
+      textY += titleLineHeight;
+    }
+
+    if (descLines.length > 0) {
+      let descY = lastBaseline + Math.round(descSize * 1.7);
+      for (const line of descLines) {
+        parts.push(
+          `<text x="${LEFT_X}" y="${descY}" font-family="${font}" font-size="${descSize}" font-weight="500" fill="${mutedInk}">${escapeXml(line)}</text>`,
+        );
+        lastBaseline = descY;
+        descY += Math.round(descSize * 1.3);
+      }
+    }
+    leftVisualBottom = lastBaseline + 5;
+  } else if (!dinner) {
     const emptyLines = wrapText(vm.labels.mealsEmpty, LEFT_W, 18, 3, false, false);
     emptyLines.forEach((line, idx) => {
       parts.push(

@@ -49,6 +49,11 @@ export const enDisplay: DisplayTranslations = {
     offlineBanner: 'Temporarily offline — showing your schedule for today.',
     updatedAt: 'Updated at',
   },
+  nightCard: {
+    badge: 'Nighttime',
+    defaultTitle: 'You can sleep peacefully now',
+    defaultDescription: 'It is nighttime. You are safe at home.',
+  },
   weekdays: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
   months: [
     'January',

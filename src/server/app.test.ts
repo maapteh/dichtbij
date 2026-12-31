@@ -1428,3 +1428,82 @@ test('Opt-in Beta Reminders support off/readonly/checkable modes, strikethrough 
     db.close();
   }
 });
+
+test('Opt-in Beta Night Reassurance replaces meal slot on E-Ink & dashboard only during configured night hours', async () => {
+  const db = new DichtbijDatabase(':memory:');
+  const config = loadConfig({
+    DISPLAY_LANGUAGE: 'nl',
+    RECIPIENT_NAME: 'Moeder',
+    TIMEZONE: 'Europe/Amsterdam',
+    SEED_DEMO_DATA: 'false',
+  });
+  db.upsertMeal({
+    date: '2026-12-30',
+    mealType: 'dinner',
+    time: '17:30',
+    title: 'Stamppot boerenkool',
+    description: 'Met rookworst',
+  });
+  const app = createServerApp({
+    db,
+    config,
+    ai: new MockAIProvider(),
+    telegramEnabled: false,
+  });
+
+  const server = app.listen(0);
+  const { port } = server.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}`;
+
+  try {
+    // Off by default
+    const initialSettings = (await (await fetch(`${base}/api/settings`)).json()) as {
+      nightCardEnabled: boolean;
+      nightCardTitle: string;
+    };
+    assert.equal(initialSettings.nightCardEnabled, false);
+    assert.equal(initialSettings.nightCardTitle, 'Je kunt nu lekker slapen');
+
+    // Enable with custom calm message
+    const putRes = await fetch(`${base}/api/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nightCardEnabled: true,
+        nightCardTitle: 'Je kunt nu lekker slapen',
+        nightCardDescription: 'Je bent veilig thuis.',
+      }),
+    });
+    assert.equal(putRes.status, 200);
+
+    // At 02:30 (night hours 21:00-07:00) -> E-Ink shows night reassurance instead of meal
+    const nightVm = buildDashboardViewModel(db, config, {
+      now: new Date('2026-12-30T01:30:00Z'), // 02:30 CET
+    });
+    assert.equal(nightVm.isNightMode, true);
+    assert.equal(nightVm.nightCard.enabled, true);
+    const nightSvg = renderEinkSvg(nightVm);
+    assert.ok(nightSvg.includes('Je kunt nu lekker slapen'));
+    assert.ok(nightSvg.includes('Je bent veilig thuis.'));
+    assert.ok(!nightSvg.includes('Stamppot boerenkool'));
+
+    const kioskHtml = await (await fetch(`${base}/`)).text();
+    assert.ok(kioskHtml.includes('maybeReloadForAppUpdate'));
+    const dashJson = (await (await fetch(`${base}/api/dashboard`)).json()) as {
+      appVersion: string;
+    };
+    assert.match(dashJson.appVersion, /^\d+\.\d+\.\d+/);
+
+    // At 14:00 (daytime) -> E-Ink shows normal meal, NOT night reassurance
+    const dayVm = buildDashboardViewModel(db, config, {
+      now: new Date('2026-12-30T13:00:00Z'), // 14:00 CET
+    });
+    assert.equal(dayVm.isNightMode, false);
+    const daySvg = renderEinkSvg(dayVm);
+    assert.ok(daySvg.includes('Stamppot boerenkool'));
+    assert.ok(!daySvg.includes('Je kunt nu lekker slapen'));
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    db.close();
+  }
+});

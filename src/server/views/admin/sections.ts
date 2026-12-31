@@ -207,6 +207,24 @@ export function renderOptionsRoot(ui: AdminUiStrings): string {
             <span class="option-right"><span class="chevron" aria-hidden="true">›</span></span>
           </button>
 
+          <button type="button" class="option-row" onclick="openOption('nightcard')">
+            <span class="option-left">
+              <span class="option-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+              </span>
+              <span>
+                <span class="option-title" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span>${escapeHtml(ui.nightCard.navTitle)}</span>
+                  <span class="beta-badge">${escapeHtml(ui.settings.videoCallBetaBadge)}</span>
+                </span>
+                <span class="option-desc" style="display:block;">${escapeHtml(ui.nightCard.navDesc)}</span>
+              </span>
+            </span>
+            <span class="option-right"><span class="chevron" aria-hidden="true">›</span></span>
+          </button>
+
           <button type="button" class="option-row" onclick="openOption('settings')">
             <span class="option-left">
               <span class="option-icon">
@@ -644,6 +662,37 @@ export function renderRemindersView(vm: DashboardViewModel, ui: AdminUiStrings):
             <button type="button" id="rem-submit-btn" onclick="saveReminder()">${escapeHtml(ui.reminders.addReminder)}</button>
           </div>
           <div id="reminder-items" class="item-list"></div>
+        </div>
+      </div>`;
+}
+
+export function renderNightCardView(vm: DashboardViewModel, ui: AdminUiStrings): string {
+  const nightRange = `${String(vm.nightStartHour).padStart(2, '0')}:00–${String(vm.nightEndHour).padStart(2, '0')}:00`;
+  return `<div id="view-nightcard" class="hidden">
+        <div class="detail-bar">
+          <button type="button" class="secondary back-btn" onclick="openOption(null)">← ${escapeHtml(ui.nav.backToAll)}</button>
+          <h2 class="detail-title" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span>${escapeHtml(ui.nightCard.navTitle)}</span>
+            <span class="beta-badge">${escapeHtml(ui.settings.videoCallBetaBadge)}</span>
+          </h2>
+        </div>
+        <p class="muted" style="margin:0 0 12px;">${escapeHtml(ui.nightCard.description)}</p>
+        <div>
+          <label for="setting-night-card-enabled">${escapeHtml(ui.nightCard.enabledLabel)}</label>
+          <select id="setting-night-card-enabled" onchange="saveNightCardEnabled(this.value === 'true')">
+            <option value="false" ${!vm.nightCard.enabled ? 'selected' : ''}>${escapeHtml(ui.nightCard.off)}</option>
+            <option value="true" ${vm.nightCard.enabled ? 'selected' : ''}>${escapeHtml(ui.nightCard.on)} (${escapeHtml(nightRange)})</option>
+          </select>
+        </div>
+        <div id="night-card-editor" class="${vm.nightCard.enabled ? '' : 'hidden'}" style="margin-top:14px;">
+          <label for="night-card-title">${escapeHtml(ui.nightCard.titleLabel)}</label>
+          <input id="night-card-title" maxlength="120" value="${escapeHtml(vm.nightCard.title)}" placeholder="${escapeHtml(ui.nightCard.titlePlaceholder)}" />
+          <label for="night-card-desc">${escapeHtml(ui.nightCard.descLabel)}</label>
+          <input id="night-card-desc" maxlength="200" value="${escapeHtml(vm.nightCard.description)}" placeholder="${escapeHtml(ui.nightCard.descPlaceholder)}" />
+          <div id="night-card-status" class="status-msg" role="status"></div>
+          <div class="actions">
+            <button type="button" onclick="saveNightCard()">${escapeHtml(ui.nightCard.saveBtn)}</button>
+          </div>
         </div>
       </div>`;
 }
